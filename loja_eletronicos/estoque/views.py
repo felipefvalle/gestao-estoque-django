@@ -1,8 +1,6 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
-from django.contrib.auth.views import LoginView, LogoutView
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 from .models import Produto, Protuto_Tag, Categoria
@@ -17,32 +15,6 @@ def index(request):
     """
     context = {'titulo': 'Bem-vindo à Gestão de Estoque!'}
     return render(request, 'estoque/index_estoque.html', context)
-
-
-# ======================
-# AUTENTICAÇÃO
-# ======================
-
-class CustomLoginView(LoginView):
-    template_name = 'estoque/login.html'
-    redirect_authenticated_user = True
-
-    def get_success_url(self):
-        return reverse_lazy('estoque:produto_list')
-
-
-class CustomLogoutView(LogoutView):
-    next_page = reverse_lazy('estoque:login')
-
-
-class RegisterView(CreateView):
-    template_name = 'estoque/register.html'
-    form_class = UserCreationForm
-    success_url = reverse_lazy('estoque:login')
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        return response
 
 
 # ======================
@@ -243,21 +215,3 @@ class TagDeleteView(DeleteView):
     template_name = 'estoque/tag_delete.html'
     context_object_name = 'tag'
     success_url = reverse_lazy('estoque:tags-list')
-
-
-
-def RegistrarView(request):
-    if request.method == 'POST':
-        form = UserCreationForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            # autentica e loga o usuário automaticamente
-            username = form.cleaned_data.get('username')
-            password = form.cleaned_data.get('password1')
-            user = authenticate(username=username, password=password)
-            login(request, user)
-            return redirect('categoria_list')  # já leva direto para categorias
-    else:
-        form = UserCreationForm()
-    return render(request, 'registration/registrar.html', {'form': form})
-
