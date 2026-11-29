@@ -192,3 +192,14 @@ class MovimentacaoViewsTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.produto.refresh_from_db()
         self.assertEqual(self.produto.estoque, 0)
+
+
+class PopularDemoTests(TestCase):
+    def test_comando_cria_dados_coerentes_e_e_idempotente(self):
+        from django.core.management import call_command
+        call_command('popular_demo', verbosity=0)
+        call_command('popular_demo', verbosity=0)  # rodar de novo não duplica
+        self.assertEqual(Produto.objects.count(), 12)
+        for produto in Produto.objects.all():
+            soma = sum(m.variacao for m in produto.movimentacoes.all())
+            self.assertEqual(soma, produto.estoque, produto.sku)
