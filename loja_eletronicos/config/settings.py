@@ -36,19 +36,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'django.contrib.humanize',
-    
+
+    # Terceiros
     'widget_tweaks',
 
-    # 'crispy_forms'
-
-    # 'crispy_bootstrap5'
-
-
-
-    'blog',
+    # Apps do projeto
+    'contas',
     'estoque',
-    'loja',
-
 ]
 
 MIDDLEWARE = [
@@ -112,8 +106,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
-CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 
 # Internationalization
