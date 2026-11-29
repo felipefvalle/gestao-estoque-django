@@ -33,6 +33,13 @@ urlpatterns = [
     path('tags/<int:pk>/editar/', views.TagUpdateView.as_view(), name='tag-update'),
     path('tags/<int:pk>/deletar/', views.TagDeleteView.as_view(), name='tag-delete'),
 
+    # Fornecedores
+    path('fornecedores/', views.FornecedorListView.as_view(), name='fornecedor_list'),
+    path('fornecedores/novo/', views.FornecedorCreateView.as_view(), name='fornecedor_create'),
+    path('fornecedores/<int:pk>/', views.FornecedorDetailView.as_view(), name='fornecedor_detail'),
+    path('fornecedores/<int:pk>/editar/', views.FornecedorUpdateView.as_view(), name='fornecedor_update'),
+    path('fornecedores/<int:pk>/deletar/', views.FornecedorDeleteView.as_view(), name='fornecedor_delete'),
+
     # Movimentações
     path('movimentacoes/', views.MovimentacaoListView.as_view(), name='movimentacao_list'),
     path('movimentacoes/nova/', views.MovimentacaoCreateView.as_view(), name='movimentacao_create'),

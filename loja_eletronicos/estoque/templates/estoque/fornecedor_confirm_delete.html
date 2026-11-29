@@ -1,0 +1,16 @@
+{% extends 'estoque/base.html' %}
+
+{% block title %}Excluir fornecedor - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="painel mx-auto text-center" style="max-width: 560px;">
+    <i class="bi bi-exclamation-triangle text-warning" style="font-size: 3rem;"></i>
+    <h1 class="h4 mt-2">Excluir fornecedor?</h1>
+    <p class="texto-suave">Tem certeza que deseja excluir <strong class="text-light">{{ fornecedor.nome }}</strong>? Esta ação não pode ser desfeita.</p>
+    <form method="post" class="d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <a href="{% url 'estoque:fornecedor_detail' fornecedor.pk %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger">Excluir</button>
+    </form>
+</div>
+{% endblock %}

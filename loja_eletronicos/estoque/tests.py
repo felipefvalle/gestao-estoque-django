@@ -148,3 +148,39 @@ class MensagensTests(LoggedInTestCase):
                                     {'identificacao': 'Cabos', 'descricao': 'x'}, follow=True)
         self.assertContains(response, 'class="mensagens"')
         self.assertContains(response, 'Categoria &quot;Cabos&quot; criada.')
+
+
+class FornecedorViewsTests(LoggedInTestCase):
+    def test_cadastra_fornecedor_com_cnpj_formatado(self):
+        response = self.client.post(reverse('estoque:fornecedor_create'), {
+            'nome': 'Distribuidora Sul', 'cnpj': '12.345.678/0001-90', 'ativo': 'on',
+        })
+        self.assertRedirects(response, reverse('estoque:fornecedor_list'))
+        self.assertEqual(Fornecedor.objects.get().cnpj, '12345678000190')
+
+    def test_cnpj_incompleto_e_recusado(self):
+        response = self.client.post(reverse('estoque:fornecedor_create'), {'nome': 'X', 'cnpj': '123'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('cnpj', response.context['form'].errors)
+
+    def test_lista_e_busca(self):
+        Fornecedor.objects.create(nome='Alfa Eletrônicos')
+        Fornecedor.objects.create(nome='Beta Distribuidora')
+        response = self.client.get(reverse('estoque:fornecedor_list'), {'q': 'beta'})
+        self.assertEqual([f.nome for f in response.context['fornecedores']], ['Beta Distribuidora'])
+
+    def test_fornecedor_com_entradas_nao_e_excluido(self):
+        from .models import Movimentacao
+        from .services import registrar_movimentacao
+        fornecedor = Fornecedor.objects.create(nome='Alfa')
+        produto = Produto.objects.create(sku='P1', nome='Cabo')
+        registrar_movimentacao(produto, Movimentacao.ENTRADA, 3, fornecedor=fornecedor)
+        response = self.client.post(reverse('estoque:fornecedor_delete', args=[fornecedor.pk]), follow=True)
+        self.assertContains(response, 'não pode ser excluído')
+        self.assertTrue(Fornecedor.objects.filter(pk=fornecedor.pk).exists())
+
+    def test_paginas_do_fornecedor_abrem(self):
+        fornecedor = Fornecedor.objects.create(nome='Alfa')
+        for nome in ['fornecedor_detail', 'fornecedor_update', 'fornecedor_delete']:
+            with self.subTest(nome=nome):
+                self.assertEqual(self.client.get(reverse(f'estoque:{nome}', args=[fornecedor.pk])).status_code, 200)

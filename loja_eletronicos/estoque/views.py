@@ -4,13 +4,13 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import ProtectedError, Q
+from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from .forms import MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm
-from .models import Categoria, Movimentacao, Produto, Tag
+from .forms import FornecedorForm, MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm
+from .models import Categoria, Fornecedor, Movimentacao, Produto, Tag
 from .services import registrar_movimentacao
 
 
@@ -332,3 +332,79 @@ class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
             f'passou de {mov.saldo_anterior} para {mov.saldo_posterior} un.',
         )
         return redirect('estoque:produto_detail', pk=mov.produto_id)
+
+
+# ======================
+# FORNECEDORES
+# ======================
+class FornecedorListView(PermissionRequiredMixin, ListView):
+    permission_required = 'estoque.view_fornecedor'
+    model = Fornecedor
+    template_name = 'estoque/fornecedor_list.html'
+    context_object_name = 'fornecedores'
+    paginate_by = 20
+
+    def get_queryset(self):
+        qs = Fornecedor.objects.annotate(total_entradas=Count('movimentacoes'))
+        self.busca = self.request.GET.get('q', '').strip()
+        if self.busca:
+            qs = qs.filter(Q(nome__icontains=self.busca) | Q(cnpj__icontains=self.busca) | Q(contato__icontains=self.busca))
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['busca'] = self.busca
+        context['querystring'] = f'q={self.busca}' if self.busca else ''
+        return context
+
+
+class FornecedorDetailView(PermissionRequiredMixin, DetailView):
+    permission_required = 'estoque.view_fornecedor'
+    model = Fornecedor
+    template_name = 'estoque/fornecedor_detail.html'
+    context_object_name = 'fornecedor'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['movimentacoes'] = self.object.movimentacoes.select_related('produto', 'usuario')[:20]
+        return context
+
+
+class FornecedorCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'estoque.add_fornecedor'
+    success_message = 'Fornecedor "%(nome)s" cadastrado.'
+    model = Fornecedor
+    form_class = FornecedorForm
+    template_name = 'estoque/fornecedor_form.html'
+    success_url = reverse_lazy('estoque:fornecedor_list')
+    extra_context = {'view_title': 'Novo fornecedor'}
+
+
+class FornecedorUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'estoque.change_fornecedor'
+    success_message = 'Fornecedor "%(nome)s" atualizado.'
+    model = Fornecedor
+    form_class = FornecedorForm
+    template_name = 'estoque/fornecedor_form.html'
+    success_url = reverse_lazy('estoque:fornecedor_list')
+    extra_context = {'view_title': 'Editar fornecedor'}
+
+
+class FornecedorDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    permission_required = 'estoque.delete_fornecedor'
+    success_message = 'Fornecedor excluído.'
+    model = Fornecedor
+    template_name = 'estoque/fornecedor_confirm_delete.html'
+    context_object_name = 'fornecedor'
+    success_url = reverse_lazy('estoque:fornecedor_list')
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(
+                self.request,
+                f'"{self.object.nome}" está vinculado a entradas de estoque e não pode ser excluído. '
+                'Desmarque "Ativo" para ocultá-lo das novas entradas.',
+            )
+            return redirect('estoque:fornecedor_detail', pk=self.object.pk)

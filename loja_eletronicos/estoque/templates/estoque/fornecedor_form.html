@@ -1,0 +1,40 @@
+{% extends 'estoque/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{{ view_title }} - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="painel mx-auto" style="max-width: 760px;">
+    <h1 class="painel-titulo"><i class="bi bi-truck me-2"></i>{{ view_title }}</h1>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+        <div class="row g-3">
+            {% for campo in form %}
+            {% if campo.name == 'ativo' %}
+            <div class="col-12">
+                <div class="form-check">
+                    {% render_field campo class="form-check-input" %}
+                    <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                </div>
+            </div>
+            {% else %}
+            <div class="{% if campo.name == 'nome' or campo.name == 'observacoes' %}col-12{% else %}col-md-6{% endif %}">
+                <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} *{% endif %}</label>
+                {% render_field campo class="form-control" %}
+                {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+                {% for erro in campo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'estoque:fornecedor_list' %}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primario">Salvar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

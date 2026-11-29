@@ -68,6 +68,13 @@
                             </a>
                         </li>
                         {% endif %}
+                        {% if perms.estoque.view_fornecedor %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'fornecedor' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'estoque:fornecedor_list' %}">
+                                <i class="bi bi-truck"></i> Fornecedores
+                            </a>
+                        </li>
+                        {% endif %}
                         {% if perms.estoque.view_movimentacao %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'movimentacao_list' or request.resolver_match.url_name == 'movimentacao_create' %}active{% endif %}" href="{% url 'estoque:movimentacao_list' %}">

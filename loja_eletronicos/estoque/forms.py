@@ -63,3 +63,21 @@ class MovimentacaoFiltroForm(forms.Form):
     tipo = forms.ChoiceField(label='Tipo', required=False, choices=[('', 'Todos')] + Movimentacao.TIPOS)
     data_inicio = forms.DateField(label='De', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
     data_fim = forms.DateField(label='Até', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+
+
+class FornecedorForm(forms.ModelForm):
+    # Campo do formulário aceita a máscara; o model valida os 14 dígitos depois da limpeza.
+    cnpj = forms.CharField(
+        label='CNPJ', max_length=18, required=False,
+        help_text='Pode digitar com ou sem pontuação.',
+    )
+
+    class Meta:
+        model = Fornecedor
+        fields = ['nome', 'cnpj', 'contato', 'email', 'telefone', 'observacoes', 'ativo']
+        widgets = {'observacoes': forms.Textarea(attrs={'rows': 3})}
+
+    def clean_cnpj(self):
+        # Aceita CNPJ digitado com pontuação (12.345.678/0001-90).
+        cnpj = self.cleaned_data.get('cnpj') or ''
+        return ''.join(c for c in cnpj if c.isdigit()) or None
