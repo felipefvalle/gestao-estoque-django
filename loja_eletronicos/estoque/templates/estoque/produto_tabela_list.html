@@ -351,7 +351,7 @@
             <h1 class="page-title">
                 <i class="bi bi-box-seam me-2"></i>Nossos Produtos
             </h1>
-            <p class="page-subtitle">Visualize e gerencie todos os produtos do estoque</p>
+            <p class="page-subtitle">Visão em lista do estoque. Prefere cards? <a href="{% url 'estoque:produto_list' %}{% if querystring %}?{{ querystring }}{% endif %}" style="color:#ffb74d">Ver em cards</a>.</p>
         </div>
         {% if perms.estoque.add_produto %}
         <a href="{% url 'estoque:produto_create' %}" class="btn btn-add-product">

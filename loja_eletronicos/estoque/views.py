@@ -4,7 +4,7 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, ProtectedError, Q, Sum
+from django.db.models import Avg, Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -12,6 +12,17 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from .forms import FornecedorForm, MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm
 from .models import Categoria, Fornecedor, Movimentacao, Produto, Tag
 from .services import registrar_movimentacao
+
+
+def _resumo_produtos(produtos):
+    """Indicadores de um conjunto de produtos, calculados no banco."""
+    agregado = produtos.aggregate(total=Count('id'), unidades=Sum('estoque'), preco_medio=Avg('preco'))
+    return {
+        'total': agregado['total'],
+        'unidades': agregado['unidades'] or 0,
+        'preco_medio': agregado['preco_medio'],
+        'em_alerta': produtos.em_alerta().count(),
+    }
 
 
 def _id_do_get(request, nome):
@@ -191,7 +202,9 @@ class CategoriaDetailView(PermissionRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['produtos'] = self.object.produtos.all()
+        produtos = self.object.produtos.select_related('categoria').order_by('nome')
+        context['produtos'] = produtos
+        context['resumo'] = _resumo_produtos(produtos)
         return context
 
 
@@ -253,7 +266,9 @@ class TagDetailView(PermissionRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['produtos_relacionados'] = Produto.objects.filter(tag=self.object)
+        produtos = self.object.produtos.select_related('categoria').order_by('nome')
+        context['produtos'] = produtos
+        context['resumo'] = _resumo_produtos(produtos)
         return context
 
 

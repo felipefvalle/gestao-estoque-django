@@ -1,5 +1,6 @@
 {# Busca e filtros das listas de produtos (cards e tabela). #}
-<form method="get" class="painel filtro-produtos row g-2 align-items-end">
+<form method="get" class="painel filtro-produtos">
+<div class="row g-2 align-items-end">
     <div class="col-lg-5 col-md-12">
         <label class="form-label" for="filtro-q">Buscar</label>
         <input type="search" id="filtro-q" name="q" value="{{ busca }}" class="form-control" placeholder="Nome, SKU ou código de barras" autofocus>
@@ -29,4 +30,5 @@
         <a href="{{ request.path }}" class="btn btn-outline-light" title="Limpar filtros"><i class="bi bi-x-lg"></i></a>
         {% endif %}
     </div>
+</div>
 </form>

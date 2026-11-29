@@ -2,274 +2,36 @@
 
 {% block title %}Categoria: {{ categoria.identificacao }} - Loja de Eletrônicos{% endblock %}
 
-{% block extra_css %}
-{{ block.super }}
-<style>
-    /* ---------- Layout geral ---------- */
-    body {
-        background-color: #f8f9fa;
-    }
-
-    main.container {
-        max-width: 1200px;
-        margin: 0 auto;
-    }
-
-    /* ---------- Cabeçalho da categoria ---------- */
-    .category-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1.25rem;
-        margin-bottom: 2.5rem;
-        padding: 2rem 2.25rem;
-        background: linear-gradient(135deg, rgba(255,155,62,0.12), rgba(180,87,0,0.07));
-        border-radius: 16px;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.05);
-    }
-
-    .category-header h1 {
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-        font-weight: 700;
-        font-size: 2rem;
-        color: #2b2b2b;
-        margin: 0;
-    }
-
-    .category-header h1 i {
-        color: rgb(255,155,62);
-        font-size: 1.8rem;
-    }
-
-    .category-header .btn {
-        background-color: #6c757d;
-        border: none;
-        font-weight: 500;
-        padding: 0.6rem 1.25rem;
-        border-radius: 10px;
-        transition: all 0.3s ease;
-    }
-
-    .category-header .btn:hover {
-        background-color: #5a6268;
-        transform: translateY(-2px);
-        box-shadow: 0 3px 6px rgba(0,0,0,0.1);
-    }
-
-    /* ---------- Seção de resumo ---------- */
-    .category-summary {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        margin-bottom: 2rem;
-        padding: 0 0.5rem;
-    }
-
-    .category-summary h3 {
-        color: #444;
-        font-size: 1.25rem;
-        font-weight: 600;
-        margin: 0;
-    }
-
-    .category-summary p {
-        margin: 0;
-        font-size: 1rem;
-        color: #555;
-    }
-
-    .category-summary span {
-        font-weight: 700;
-        color: rgb(180,87,0);
-    }
-
-    /* ---------- Cards ---------- */
-    .product-card {
-        border: none;
-        border-radius: 18px;
-        overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        transition: all 0.35s ease;
-        height: 100%;
-        background: #fff;
-    }
-
-    .product-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 10px 22px rgba(0,0,0,0.15);
-    }
-
-    .product-card img {
-        height: 230px;
-        width: 100%;
-        object-fit: cover;
-        border-bottom: 1px solid #eee;
-        transition: transform 0.4s ease, filter 0.4s ease;
-    }
-
-    .product-card:hover img {
-        filter: brightness(0.92);
-        transform: scale(1.04);
-    }
-
-    .card-body {
-        padding: 1.5rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 0.75rem;
-    }
-
-    .card-title {
-        font-size: 1.15rem;
-        font-weight: 600;
-        color: #222;
-        margin-bottom: 0.25rem;
-    }
-
-    .card-subtitle {
-        font-size: 1rem;
-        color: #666;
-    }
-
-    /* ---------- Botões ---------- */
-    .card-body .btn {
-        border: none;
-        transition: all 0.3s ease;
-        flex: 1;
-        border-radius: 10px;
-        padding: 0.45rem 0.8rem;
-    }
-
-    .card-body .btn + .btn {
-        margin-left: 0.4rem;
-    }
-
-    .btn-primary {
-        background: linear-gradient(135deg, rgb(255,155,62), rgb(180,87,0));
-        color: #fff;
-    }
-
-    .btn-primary:hover {
-        background: linear-gradient(135deg, rgb(255,170,80), rgb(190,97,20));
-        transform: translateY(-2px);
-        box-shadow: 0 4px 10px rgba(255,155,62,0.3);
-    }
-
-    .btn-warning {
-        background-color: #f0ad4e;
-        color: #fff;
-    }
-
-    .btn-warning:hover {
-        background-color: #ec971f;
-        transform: translateY(-2px);
-    }
-
-    .btn-danger {
-        background-color: #dc3545;
-        color: #fff;
-    }
-
-    .btn-danger:hover {
-        background-color: #c82333;
-        transform: translateY(-2px);
-    }
-
-    /* ---------- Mensagem de vazio ---------- */
-    .empty-message {
-        text-align: center;
-        color: #777;
-        font-style: italic;
-        margin-top: 3rem;
-        font-size: 1.1rem;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
-    }
-
-    .empty-message i {
-        font-size: 2.2rem;
-        color: #ccc;
-    }
-
-    /* ---------- Responsividade ---------- */
-    @media (max-width: 768px) {
-        .category-header {
-            padding: 1.25rem 1.5rem;
-        }
-
-        .category-header h1 {
-            font-size: 1.6rem;
-        }
-
-        .card-body {
-            padding: 1.25rem;
-        }
-    }
-
-    @media (max-width: 576px) {
-        .category-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .category-summary {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 0.75rem;
-        }
-    }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="category-header">
-    <h1><i class="bi bi-tags"></i> {{ categoria.identificacao }}</h1>
-    <a href="{% url 'estoque:categoria-list' %}" class="btn btn-secondary">
-        ← Voltar para Categorias
-    </a>
-</div>
+<a href="{% url 'estoque:categoria-list' %}" class="btn btn-sm btn-outline-light mb-3"><i class="bi bi-arrow-left"></i> Categorias</a>
 
-<div class="category-summary">
-    <h3>Produtos desta categoria</h3>
-    <p>Total de produtos: <span>{{ produtos|length }}</span></p>
-</div>
+<header class="cabecalho-pagina d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+        <h1><i class="bi bi-bookmark-star me-2"></i>{{ categoria.identificacao }}</h1>
+        {% if categoria.descricao and categoria.descricao != 'N/A' %}<p>{{ categoria.descricao }}</p>{% endif %}
+    </div>
+    <div class="d-flex gap-2">
+        {% if perms.estoque.change_categoria %}
+        <a href="{% url 'estoque:categoria-update' categoria.pk %}" class="btn btn-outline-warning"><i class="bi bi-pencil me-1"></i>Editar</a>
+        {% endif %}
+        {% if perms.estoque.delete_categoria %}
+        <a href="{% url 'estoque:categoria-delete' categoria.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Excluir</a>
+        {% endif %}
+    </div>
+</header>
 
-<div class="row g-4">
+{% include 'estoque/_resumo_produtos.html' %}
+
+{% if produtos %}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
     {% for produto in produtos %}
-    <div class="col-sm-6 col-md-4 col-lg-3">
-        <div class="card product-card">
-            {% if produto.imagem %}
-            <img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}" class="card-img-top">
-            {% else %}
-            <img src="https://placehold.co/400x300?text=Sem+Imagem" alt="Sem Imagem" class="card-img-top">
-            {% endif %}
-            <div class="card-body">
-                <div>
-                    <h5 class="card-title">{{ produto.nome }}</h5>
-                    <h6 class="card-subtitle">R$ {{ produto.preco|floatformat:2 }}</h6>
-                </div>
-                <div class="mt-3 d-flex justify-content-between">
-                    <a href="{% url 'estoque:produto_detail' produto.pk %}" class="btn btn-primary btn-sm">Detalhes</a>
-                    <a href="{% url 'estoque:produto_update' produto.pk %}" class="btn btn-warning btn-sm">Editar</a>
-                    <a href="{% url 'estoque:produto_delete' produto.pk %}" class="btn btn-danger btn-sm">Deletar</a>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% empty %}
-    <div class="col-12">
-        <div class="empty-message">
-            <i class="bi bi-box-seam"></i>
-            <p>Nenhum produto cadastrado nesta categoria.</p>
-        </div>
-    </div>
+    <div class="col">{% include 'estoque/_card_produto.html' %}</div>
     {% endfor %}
 </div>
+{% else %}
+<div class="painel text-center py-5">
+    <i class="bi bi-box-seam" style="font-size: 3rem; color: var(--cor-primaria);"></i>
+    <p class="texto-suave mt-3 mb-0">Nenhum produto cadastrado nesta categoria.</p>
+</div>
+{% endif %}
 {% endblock %}

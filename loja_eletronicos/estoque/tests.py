@@ -209,7 +209,7 @@ class ListasDeProdutosTests(LoggedInTestCase):
     def test_badges_contam_produtos_por_categoria(self):
         # Bug: o template usava categoria.produto_set (inexistente) e o badge ficava vazio.
         response = self.client.get(reverse('estoque:produto_list'))
-        self.assertContains(response, '<span class="stats-badge">15</span>', html=True)
+        self.assertContains(response, '<span class="contagem">15</span>', html=True)
         response = self.client.get(reverse('estoque:categoria-list'))
         self.assertEqual(response.context['categorias'][0].total_produtos, 15)
 
@@ -249,3 +249,29 @@ class GruposDeAcessoTests(TestCase):
         self.assertTrue(user.has_perm('estoque.view_movimentacao'))
         self.assertFalse(user.has_perm('estoque.add_produto'))
         self.assertFalse(user.has_perm('estoque.add_movimentacao'))
+
+
+class DetalheCategoriaETagTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        from .models import Tag
+        self.tag = Tag.objects.create(identificacao='Gamer')
+        self.categoria = Categoria.objects.create(identificacao='Games')
+        for sku, preco, estoque, minimo in [('A', '100', 10, 2), ('B', '300', 0, 1)]:
+            p = Produto.objects.create(sku=sku, nome=sku, preco=Decimal(preco), estoque=estoque,
+                                       estoque_minimo=minimo, categoria=self.categoria)
+            p.tag.add(self.tag)
+
+    def test_resumo_da_tag(self):
+        # Bug: "Preço médio" mostrava o preço do primeiro produto e "disponíveis" repetia o total.
+        response = self.client.get(reverse('estoque:tag-detail', args=[self.tag.pk]))
+        resumo = response.context['resumo']
+        self.assertEqual(resumo['total'], 2)
+        self.assertEqual(resumo['unidades'], 10)
+        self.assertEqual(resumo['em_alerta'], 1)
+        self.assertEqual(resumo['preco_medio'], Decimal('200'))
+
+    def test_categoria_usa_o_mesmo_card(self):
+        response = self.client.get(reverse('estoque:categoria-detail', args=[self.categoria.pk]))
+        self.assertContains(response, 'class="card-produto"', count=2)
+        self.assertTemplateUsed(response, 'estoque/_card_produto.html')

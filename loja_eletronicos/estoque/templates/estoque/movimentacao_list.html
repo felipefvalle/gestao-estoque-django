@@ -16,7 +16,8 @@
     {% endif %}
 </div>
 
-<form method="get" class="painel row g-2 align-items-end">
+<form method="get" class="painel">
+<div class="row g-2 align-items-end">
     {% if produto_filtrado %}<input type="hidden" name="produto" value="{{ produto_filtrado.pk }}">{% endif %}
     <div class="col-md-4">
         <label class="form-label" for="{{ filtro.q.id_for_label }}">{{ filtro.q.label }}</label>
@@ -38,6 +39,7 @@
         <button type="submit" class="btn btn-primario flex-fill"><i class="bi bi-funnel"></i> Filtrar</button>
         <a href="{% url 'estoque:movimentacao_list' %}" class="btn btn-outline-light" title="Limpar filtros"><i class="bi bi-x-lg"></i></a>
     </div>
+</div>
 </form>
 
 <div class="painel p-0 overflow-hidden">
