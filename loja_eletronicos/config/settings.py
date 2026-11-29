@@ -1,16 +1,29 @@
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Carrega variáveis do arquivo .env na raiz do repositório (se existir).
+load_dotenv(BASE_DIR.parent / '.env')
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-f0kg$%t+m^x(w%i5sjycsa%c9g12&&xnke*ttzxtid(i@90a)a'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Configurações sensíveis vêm de variáveis de ambiente (veja .env.example).
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = []
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Defina a variável de ambiente DJANGO_SECRET_KEY.')
+    # Chave apenas para desenvolvimento local; nunca use em produção.
+    SECRET_KEY = 'dev-only-insecure-key-nao-use-em-producao'
+
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()
+]
 
 # Application definition
 
