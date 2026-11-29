@@ -139,3 +139,12 @@ class ProdutoFormViewTests(LoggedInTestCase):
         self.client.post(reverse('estoque:produto_update', args=[produto.pk]), self.dados(estoque='999'))
         produto.refresh_from_db()
         self.assertEqual(produto.estoque, 5)
+
+
+class MensagensTests(LoggedInTestCase):
+    def test_mensagens_sao_exibidas_no_layout(self):
+        # Bug: o base.html não renderizava as mensagens do Django.
+        response = self.client.post(reverse('estoque:categoria-create'),
+                                    {'identificacao': 'Cabos', 'descricao': 'x'}, follow=True)
+        self.assertContains(response, 'class="mensagens"')
+        self.assertContains(response, 'Categoria &quot;Cabos&quot; criada.')

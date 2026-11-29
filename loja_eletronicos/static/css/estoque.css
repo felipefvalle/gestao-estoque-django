@@ -1,0 +1,111 @@
+/* Componentes compartilhados das telas de estoque */
+:root {
+    --cor-primaria: #ff9b3e;
+    --cor-primaria-escura: #b45700;
+    --gradiente-primario: linear-gradient(135deg, #ff9b3e, #b45700);
+    --borda-primaria: rgba(255, 155, 62, 0.25);
+    --fundo-card: #1e1e1e;
+    --fundo-card-2: #252525;
+    --texto-suave: #a0a0a0;
+    --sucesso: #66bb6a;
+    --alerta: #ffc107;
+    --perigo: #f44336;
+    --info: #2196f3;
+}
+
+.mensagens { margin-bottom: 1rem; }
+
+/* Painel genérico (formulários, tabelas, blocos de informação) */
+.painel {
+    background: var(--fundo-card);
+    border: 1px solid var(--borda-primaria);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+.painel-titulo {
+    font-weight: 600;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    color: #fff;
+}
+.texto-suave { color: var(--texto-suave) !important; }
+
+/* Formulários escuros */
+.painel .form-label { color: #ddd; font-weight: 500; }
+.painel .form-control,
+.painel .form-select {
+    background-color: var(--fundo-card-2);
+    border-color: #3a3a3a;
+    color: #f1f1f1;
+}
+.painel .form-control:focus,
+.painel .form-select:focus {
+    background-color: var(--fundo-card-2);
+    color: #fff;
+    border-color: var(--cor-primaria);
+    box-shadow: 0 0 0 0.2rem rgba(255, 155, 62, 0.25);
+}
+.painel .form-control::placeholder { color: #777; }
+.painel .form-text { color: var(--texto-suave); }
+.painel .form-control-plaintext { color: #fff; }
+
+.btn-primario {
+    background: var(--gradiente-primario);
+    border: none;
+    color: #fff;
+    font-weight: 600;
+}
+.btn-primario:hover { color: #fff; filter: brightness(1.1); }
+
+/* Tabelas escuras */
+.tabela-escura {
+    --bs-table-bg: transparent;
+    --bs-table-color: #e6e6e6;
+    --bs-table-hover-bg: rgba(255, 155, 62, 0.06);
+    --bs-table-hover-color: #fff;
+    --bs-table-border-color: #333;
+    margin-bottom: 0;
+}
+.tabela-escura thead th {
+    color: var(--cor-primaria);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+/* Selos de tipo de movimentação e saldo */
+.selo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.selo-entrada { background: rgba(102, 187, 106, 0.15); color: var(--sucesso); }
+.selo-saida   { background: rgba(244, 67, 54, 0.15);  color: #ff7961; }
+.selo-ajuste  { background: rgba(33, 150, 243, 0.15); color: #64b5f6; }
+.selo-ok      { background: rgba(102, 187, 106, 0.15); color: var(--sucesso); }
+.selo-alerta  { background: rgba(255, 193, 7, 0.15);  color: var(--alerta); }
+.selo-zerado  { background: rgba(244, 67, 54, 0.15);  color: #ff7961; }
+
+.variacao-positiva { color: var(--sucesso); font-weight: 600; }
+.variacao-negativa { color: #ff7961; font-weight: 600; }
+
+/* Paginação escura */
+.pagination .page-link {
+    background: var(--fundo-card);
+    border-color: #333;
+    color: #ddd;
+}
+.pagination .page-item.active .page-link {
+    background: var(--gradiente-primario);
+    border-color: var(--cor-primaria);
+    color: #fff;
+}
+.pagination .page-item.disabled .page-link { background: #181818; color: #555; }

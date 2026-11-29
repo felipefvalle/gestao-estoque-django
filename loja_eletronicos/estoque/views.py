@@ -3,6 +3,7 @@ from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib.messages.views import SuccessMessageMixin
 from .models import Produto, Tag, Categoria
 
 
@@ -51,7 +52,8 @@ class ProdutoDetailView(PermissionRequiredMixin, DetailView):
     context_object_name = 'produto'
 
 
-class ProdutoCreateView(PermissionRequiredMixin, CreateView):
+class ProdutoCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    success_message = 'Produto "%(nome)s" cadastrado com sucesso.'
     permission_required = 'estoque.add_produto'
     model = Produto
     template_name = 'estoque/produto_form.html'
@@ -64,7 +66,8 @@ class ProdutoCreateView(PermissionRequiredMixin, CreateView):
         return context
 
 
-class ProdutoUpdateView(PermissionRequiredMixin, UpdateView):
+class ProdutoUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    success_message = 'Produto "%(nome)s" atualizado.'
     permission_required = 'estoque.change_produto'
     model = Produto
     template_name = 'estoque/produto_form.html'
@@ -77,7 +80,8 @@ class ProdutoUpdateView(PermissionRequiredMixin, UpdateView):
         return context
 
 
-class ProdutoDeleteView(PermissionRequiredMixin, DeleteView):
+class ProdutoDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    success_message = 'Produto excluído.'
     permission_required = 'estoque.delete_produto'
     model = Produto
     template_name = 'estoque/produto_confirm_delete.html'
@@ -109,7 +113,8 @@ class CategoriaDetailView(PermissionRequiredMixin, DetailView):
         return context
 
 
-class CategoriaCreateView(PermissionRequiredMixin, CreateView):
+class CategoriaCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    success_message = 'Categoria "%(identificacao)s" criada.'
     permission_required = 'estoque.add_categoria'
     model = Categoria
     template_name = 'estoque/categoria_form.html'
@@ -122,7 +127,8 @@ class CategoriaCreateView(PermissionRequiredMixin, CreateView):
         return context
 
 
-class CategoriaUpdateView(PermissionRequiredMixin, UpdateView):
+class CategoriaUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    success_message = 'Categoria "%(identificacao)s" atualizada.'
     permission_required = 'estoque.change_categoria'
     model = Categoria
     template_name = 'estoque/categoria_update.html'
@@ -135,7 +141,8 @@ class CategoriaUpdateView(PermissionRequiredMixin, UpdateView):
         return context
 
 
-class CategoriaDeleteView(PermissionRequiredMixin, DeleteView):
+class CategoriaDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    success_message = 'Categoria excluída.'
     permission_required = 'estoque.delete_categoria'
     model = Categoria
     template_name = 'estoque/categoria_delete.html'
@@ -167,7 +174,8 @@ class TagDetailView(PermissionRequiredMixin, DetailView):
         return context
 
 
-class TagCreateView(PermissionRequiredMixin, CreateView):
+class TagCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    success_message = 'Tag "%(identificacao)s" criada.'
     permission_required = 'estoque.add_tag'
     """
     View responsável por cadastrar uma nova Tag de produto.
@@ -187,16 +195,9 @@ class TagCreateView(PermissionRequiredMixin, CreateView):
         context['cancel_url'] = reverse_lazy('estoque:tags-list')
         return context
 
-    def form_valid(self, form):
-        """
-        Lógica adicional antes de salvar (caso queira adicionar logs ou mensagens).
-        """
-        response = super().form_valid(form)
-        # Exemplo: enviar mensagem de sucesso se estiver usando Django messages
-        # messages.success(self.request, "Tag criada com sucesso!")
-        return response
 
-class TagUpdateView(PermissionRequiredMixin, UpdateView):
+class TagUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    success_message = 'Tag "%(identificacao)s" atualizada.'
     permission_required = 'estoque.change_tag'
     model = Tag
     template_name = 'estoque/tag_form.html'
@@ -210,7 +211,8 @@ class TagUpdateView(PermissionRequiredMixin, UpdateView):
         return context
 
 
-class TagDeleteView(PermissionRequiredMixin, DeleteView):
+class TagDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    success_message = 'Tag excluída.'
     permission_required = 'estoque.delete_tag'
     model = Tag
     template_name = 'estoque/tag_delete.html'
