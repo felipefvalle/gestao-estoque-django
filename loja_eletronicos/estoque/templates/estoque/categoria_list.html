@@ -411,8 +411,9 @@
 <div class="text-center mt-4">
     <div class="categories-counter">
         <i class="bi bi-bookmark-star"></i>
-        {{ categorias|length }} categoria{{ categorias|length|pluralize }} encontrada{{ categorias|length|pluralize }}
+        {{ paginator.count }} categoria{{ paginator.count|pluralize }} cadastrada{{ paginator.count|pluralize }}
     </div>
 </div>
 {% endif %}
+{% include 'estoque/_paginacao.html' %}
 {% endblock %}

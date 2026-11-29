@@ -311,3 +311,17 @@ class TelasPadronizadasTests(LoggedInTestCase):
             with self.subTest(arquivo=arquivo.name):
                 self.assertNotIn('block extra_css', texto)
                 self.assertNotIn('block extra_js', texto)
+
+
+class PaginacaoCategoriasETagsTests(LoggedInTestCase):
+    def test_categorias_e_tags_alem_da_primeira_pagina_sao_acessiveis(self):
+        # Bug: paginate_by=10 sem links de página; a 11ª categoria/tag em diante sumia.
+        from .models import Tag
+        for i in range(12):
+            Categoria.objects.create(identificacao=f'Cat {i:02}')
+            Tag.objects.create(identificacao=f'Tag {i:02}')
+        for nome in ['estoque:categoria-list', 'estoque:tags-list']:
+            with self.subTest(nome=nome):
+                response = self.client.get(reverse(nome))
+                self.assertContains(response, '?page=2')
+                self.assertContains(response, '12 ')

@@ -433,8 +433,9 @@
 <div class="text-center mt-4">
     <div class="tags-counter">
         <i class="bi bi-tags"></i>
-        {{ tags|length }} tag{{ tags|length|pluralize }} encontrada{{ tags|length|pluralize }}
+        {{ paginator.count }} tag{{ paginator.count|pluralize }} cadastrada{{ paginator.count|pluralize }}
     </div>
 </div>
 {% endif %}
+{% include 'estoque/_paginacao.html' %}
 {% endblock %}

@@ -47,6 +47,8 @@
     box-shadow: 0 0 0 0.2rem rgba(255, 155, 62, 0.25);
 }
 .painel .form-control::placeholder { color: #777; }
+/* Ícones nativos (calendário, etc.) visíveis no tema escuro */
+.painel input { color-scheme: dark; }
 .painel .form-text { color: var(--texto-suave); }
 .painel .form-control-plaintext { color: #fff; }
 
