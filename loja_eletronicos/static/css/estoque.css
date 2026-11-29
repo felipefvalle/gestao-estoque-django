@@ -109,3 +109,14 @@
     color: #fff;
 }
 .pagination .page-item.disabled .page-link { background: #181818; color: #555; }
+
+/* Indicadores do painel inicial */
+.indicador { display: block; text-decoration: none; color: inherit; padding: 1.25rem; }
+.indicador-rotulo { color: var(--texto-suave); font-size: 0.85rem; }
+.indicador-valor { font-size: 2rem; font-weight: 700; color: #fff; line-height: 1.2; }
+.indicador-link:hover { border-color: var(--cor-primaria); color: inherit; }
+.indicador-alerta { border-color: rgba(255, 193, 7, 0.5); }
+.indicador-alerta .indicador-valor { color: var(--alerta); }
+.indicador-perigo { border-color: rgba(244, 67, 54, 0.5); }
+.indicador-perigo .indicador-valor { color: #ff7961; }
+.lista-alerta li + li { border-top: 1px solid #2c2c2c; }

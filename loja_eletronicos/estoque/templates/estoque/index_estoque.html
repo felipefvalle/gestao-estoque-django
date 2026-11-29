@@ -395,6 +395,74 @@ body {
     </div>
 </section>
 
+{% if total_produtos is not None %}
+<!-- Indicadores -->
+<section class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo">Produtos cadastrados</div>
+            <div class="indicador-valor">{{ total_produtos }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo">Unidades em estoque</div>
+            <div class="indicador-valor">{{ total_unidades }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'estoque:produto_tabela_list' %}?alerta=1" class="painel indicador indicador-link h-100 mb-0 {% if total_em_alerta %}indicador-alerta{% endif %}">
+            <div class="indicador-rotulo"><i class="bi bi-exclamation-triangle"></i> Abaixo do mínimo</div>
+            <div class="indicador-valor">{{ total_em_alerta }}</div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="painel indicador h-100 mb-0 {% if total_sem_estoque %}indicador-perigo{% endif %}">
+            <div class="indicador-rotulo"><i class="bi bi-x-octagon"></i> Sem estoque</div>
+            <div class="indicador-valor">{{ total_sem_estoque }}</div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-3 mb-4">
+    <div class="{% if ultimas_movimentacoes is not None %}col-lg-5{% else %}col-12{% endif %}">
+        <div class="painel h-100 mb-0">
+            <h2 class="h5 mb-3"><i class="bi bi-bell me-2 text-warning"></i>Reposição necessária</h2>
+            {% if produtos_em_alerta %}
+            <ul class="list-unstyled mb-0 lista-alerta">
+                {% for produto in produtos_em_alerta %}
+                <li class="d-flex justify-content-between align-items-center py-2">
+                    <a href="{% url 'estoque:produto_detail' produto.pk %}" class="link-light text-decoration-none">
+                        {{ produto.nome }} <span class="small texto-suave">{{ produto.sku }}</span>
+                    </a>
+                    <span class="selo {% if produto.estoque == 0 %}selo-zerado{% else %}selo-alerta{% endif %}">
+                        {{ produto.estoque }} / mín. {{ produto.estoque_minimo }}
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% if total_em_alerta > produtos_em_alerta|length %}
+            <a href="{% url 'estoque:produto_tabela_list' %}?alerta=1" class="small">Ver todos ({{ total_em_alerta }})</a>
+            {% endif %}
+            {% else %}
+            <p class="texto-suave mb-0"><i class="bi bi-check-circle text-success me-1"></i>Nenhum produto abaixo do estoque mínimo.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% if ultimas_movimentacoes is not None %}
+    <div class="col-lg-7">
+        <div class="painel h-100 mb-0 p-0 overflow-hidden">
+            <div class="d-flex justify-content-between align-items-center p-3">
+                <h2 class="h5 mb-0"><i class="bi bi-clock-history me-2"></i>Últimas movimentações</h2>
+                <a href="{% url 'estoque:movimentacao_list' %}" class="btn btn-sm btn-outline-light">Ver todas</a>
+            </div>
+            {% include 'estoque/_tabela_movimentacoes.html' with movimentacoes=ultimas_movimentacoes mostrar_produto=True %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
 <!-- Features Grid -->
 <section class="features-grid">
     <div class="row g-4">

@@ -1,0 +1,32 @@
+{# Busca e filtros das listas de produtos (cards e tabela). #}
+<form method="get" class="painel filtro-produtos row g-2 align-items-end">
+    <div class="col-lg-5 col-md-12">
+        <label class="form-label" for="filtro-q">Buscar</label>
+        <input type="search" id="filtro-q" name="q" value="{{ busca }}" class="form-control" placeholder="Nome, SKU ou código de barras" autofocus>
+    </div>
+    <div class="col-lg-3 col-md-5">
+        <label class="form-label" for="filtro-categoria">Categoria</label>
+        <select id="filtro-categoria" name="categoria" class="form-select">
+            <option value="">Todas</option>
+            {% for categoria in categorias %}
+            <option value="{{ categoria.pk }}" {% if categoria.pk == categoria_id %}selected{% endif %}>
+                {{ categoria.identificacao }} ({{ categoria.total_produtos }})
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-lg-2 col-md-4">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="alerta" value="1" id="filtro-alerta" {% if so_alerta %}checked{% endif %}>
+            <label class="form-check-label" for="filtro-alerta">
+                <i class="bi bi-exclamation-triangle text-warning"></i> Só em alerta
+            </label>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primario flex-fill"><i class="bi bi-funnel"></i> Filtrar</button>
+        {% if busca or categoria_id or so_alerta %}
+        <a href="{{ request.path }}" class="btn btn-outline-light" title="Limpar filtros"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+    </div>
+</form>

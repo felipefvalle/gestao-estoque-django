@@ -456,19 +456,23 @@
             <h1 class="page-title"><i class="bi bi-box-seam me-2"></i>Nossos Produtos</h1>
             <p class="page-subtitle">Gerencie seu estoque de forma eficiente e intuitiva</p>
         </div>
+        {% if perms.estoque.add_produto %}
         <a href="{% url 'estoque:produto_create' %}" class="btn btn-add-product">
             <i class="bi bi-plus-circle me-2"></i>Adicionar Produto
         </a>
+        {% endif %}
     </div>
 </div>
+
+{% include 'estoque/_filtro_produtos.html' %}
 
 <div class="categories-section">
     <h4 class="section-title"><i class="bi bi-bookmark-star me-2"></i>Explorar por Categorias</h4>
     <div class="d-flex flex-wrap justify-content-center gap-2">
         {% for categoria in categorias %}
-        <a href="{% url 'estoque:categoria-detail' categoria.pk %}" class="category-btn">
+        <a href="?categoria={{ categoria.pk }}" class="category-btn {% if categoria.pk == categoria_id %}active{% endif %}">
             <i class="bi bi-tag me-1"></i>{{ categoria.identificacao }}
-            <span class="stats-badge">{{ categoria.produto_set.count }}</span>
+            <span class="stats-badge">{{ categoria.total_produtos }}</span>
         </a>
         {% empty %}
         <div class="text-center w-100">
@@ -530,11 +534,13 @@
     {% endif %}
 </div>
 
+{% include 'estoque/_paginacao.html' %}
+
 {% if produtos %}
 <div class="text-center mt-4">
     <div class="products-counter">
         <i class="bi bi-box-seam"></i>
-        {{ produtos|length }} produto{{ produtos|length|pluralize }} no estoque
+        {{ paginator.count }} produto{{ paginator.count|pluralize }}{% if busca or categoria_id or so_alerta %} encontrado{{ paginator.count|pluralize }}{% else %} cadastrado{{ paginator.count|pluralize }}{% endif %}
     </div>
 </div>
 {% endif %}

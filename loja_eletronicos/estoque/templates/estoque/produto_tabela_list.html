@@ -353,11 +353,15 @@
             </h1>
             <p class="page-subtitle">Visualize e gerencie todos os produtos do estoque</p>
         </div>
+        {% if perms.estoque.add_produto %}
         <a href="{% url 'estoque:produto_create' %}" class="btn btn-add-product">
             <i class="bi bi-plus-circle me-2"></i>Adicionar Produto
         </a>
+        {% endif %}
     </div>
 </div>
+
+{% include 'estoque/_filtro_produtos.html' %}
 
 <!-- Tabela -->
 <div class="table-container">
@@ -366,7 +370,7 @@
             <thead>
                 <tr>
                     <th scope="col" style="width: 80px;">Imagem</th>
-                    <th scope="col">Nome do Produto</th>
+                    <th scope="col">Produto</th>
                     <th scope="col">Categoria</th>
                     <th scope="col" class="text-end">Preço</th>
                     <th scope="col" class="text-center">Estoque</th>
@@ -391,9 +395,7 @@
                     <!-- Nome -->
                     <td>
                         <strong>{{ produto.nome }}</strong>
-                        {% if produto.descricao %}
-                        <br><small class="text-muted">{{ produto.descricao|truncatewords:5 }}</small>
-                        {% endif %}
+                        <br><small class="texto-suave">SKU {{ produto.sku }}{% if produto.codigo_barras %} · EAN {{ produto.codigo_barras }}{% endif %}</small>
                     </td>
                     
                     <!-- Categoria -->
@@ -410,9 +412,13 @@
                     
                     <!-- Estoque -->
                     <td class="text-center">
-                        <span class="stock-indicator {% if produto.estoque == 0 %}stock-out{% elif produto.estoque < 10 %}stock-low{% else %}stock-normal{% endif %}">
+                        <span class="stock-indicator {% if produto.estoque == 0 %}stock-out{% elif produto.em_alerta %}stock-low{% else %}stock-normal{% endif %}"
+                              title="Mínimo: {{ produto.estoque_minimo }}">
                             {{ produto.estoque }}
                         </span>
+                        {% if produto.em_alerta %}
+                        <div class="small text-warning mt-1"><i class="bi bi-exclamation-triangle"></i> repor</div>
+                        {% endif %}
                     </td>
                     
                     <!-- Status -->
@@ -434,12 +440,16 @@
                             <a href="{% url 'estoque:produto_detail' produto.pk %}" class="btn-action btn-view" title="Ver detalhes">
                                 <i class="bi bi-eye"></i>
                             </a>
+                            {% if perms.estoque.change_produto %}
                             <a href="{% url 'estoque:produto_update' produto.pk %}" class="btn-action btn-edit" title="Editar produto">
                                 <i class="bi bi-pencil"></i>
                             </a>
+                            {% endif %}
+                            {% if perms.estoque.delete_produto %}
                             <a href="{% url 'estoque:produto_delete' produto.pk %}" class="btn-action btn-delete" title="Excluir produto">
                                 <i class="bi bi-trash"></i>
                             </a>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>
@@ -448,8 +458,13 @@
                     <td colspan="7" class="text-center py-5">
                         <div class="empty-state">
                             <i class="bi bi-inboxes empty-state-icon"></i>
+                            {% if busca or categoria_id or so_alerta %}
+                            <h4 class="text-muted mb-3">Nenhum produto encontrado</h4>
+                            <p class="text-muted mb-4">Tente outros filtros.</p>
+                            {% else %}
                             <h4 class="text-muted mb-3">Nenhum produto cadastrado</h4>
                             <p class="text-muted mb-4">Comece adicionando seu primeiro produto ao estoque.</p>
+                            {% endif %}
                             <a href="{% url 'estoque:produto_create' %}" class="btn btn-add-product">
                                 <i class="bi bi-plus-circle me-2"></i>Adicionar Primeiro Produto
                             </a>
@@ -463,45 +478,5 @@
 </div>
 
 <!-- Paginação -->
-{% if page_obj.has_other_pages %}
-<nav aria-label="Navegação de página" class="mt-4">
-    <ul class="pagination pagination-custom justify-content-center">
-        {% if page_obj.has_previous %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Anterior">
-                    <i class="bi bi-chevron-left"></i>
-                </a>
-            </li>
-        {% else %}
-            <li class="page-item disabled">
-                <span class="page-link"><i class="bi bi-chevron-left"></i></span>
-            </li>
-        {% endif %}
-
-        {% for num in page_obj.paginator.page_range %}
-            {% if page_obj.number == num %}
-                <li class="page-item active" aria-current="page">
-                    <span class="page-link">{{ num }}</span>
-                </li>
-            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
-                </li>
-            {% endif %}
-        {% endfor %}
-
-        {% if page_obj.has_next %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Próximo">
-                    <i class="bi bi-chevron-right"></i>
-                </a>
-            </li>
-        {% else %}
-            <li class="page-item disabled">
-                <span class="page-link"><i class="bi bi-chevron-right"></i></span>
-            </li>
-        {% endif %}
-    </ul>
-</nav>
-{% endif %}
+{% include 'estoque/_paginacao.html' %}
 {% endblock %}

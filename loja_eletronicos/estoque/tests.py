@@ -184,3 +184,48 @@ class FornecedorViewsTests(LoggedInTestCase):
         for nome in ['fornecedor_detail', 'fornecedor_update', 'fornecedor_delete']:
             with self.subTest(nome=nome):
                 self.assertEqual(self.client.get(reverse(f'estoque:{nome}', args=[fornecedor.pk])).status_code, 200)
+
+
+class ListasDeProdutosTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        self.notebooks = Categoria.objects.create(identificacao='Notebooks')
+        for i in range(15):
+            Produto.objects.create(sku=f'P{i:02}', nome=f'Produto {i:02}', categoria=self.notebooks,
+                                   estoque=10, estoque_minimo=2)
+        Produto.objects.create(sku='FALTA', nome='Mouse em falta', estoque=1, estoque_minimo=5)
+
+    def test_lista_em_cards_tem_paginacao(self):
+        # Bug: a view paginava, mas o template não tinha links; do 11º em diante sumiam.
+        response = self.client.get(reverse('estoque:produto_list'))
+        self.assertContains(response, '?page=2')
+        self.assertEqual(response.context['paginator'].count, 16)
+        self.assertEqual(len(self.client.get(reverse('estoque:produto_list'), {'page': 2}).context['produtos']), 4)
+
+    def test_contador_mostra_total_e_nao_so_a_pagina(self):
+        response = self.client.get(reverse('estoque:produto_list'))
+        self.assertContains(response, '16 produtos cadastrados')
+
+    def test_badges_contam_produtos_por_categoria(self):
+        # Bug: o template usava categoria.produto_set (inexistente) e o badge ficava vazio.
+        response = self.client.get(reverse('estoque:produto_list'))
+        self.assertContains(response, '<span class="stats-badge">15</span>', html=True)
+        response = self.client.get(reverse('estoque:categoria-list'))
+        self.assertEqual(response.context['categorias'][0].total_produtos, 15)
+
+    def test_busca_por_sku_e_nome(self):
+        response = self.client.get(reverse('estoque:produto_tabela_list'), {'q': 'falta'})
+        self.assertEqual([p.sku for p in response.context['produtos']], ['FALTA'])
+
+    def test_filtro_de_alerta(self):
+        response = self.client.get(reverse('estoque:produto_tabela_list'), {'alerta': '1'})
+        self.assertEqual([p.sku for p in response.context['produtos']], ['FALTA'])
+
+    def test_paginacao_preserva_filtros(self):
+        response = self.client.get(reverse('estoque:produto_tabela_list'), {'categoria': self.notebooks.pk})
+        self.assertEqual(response.context['querystring'], f'categoria={self.notebooks.pk}')
+
+    def test_painel_mostra_alertas(self):
+        response = self.client.get(reverse('estoque:index'))
+        self.assertEqual(response.context['total_em_alerta'], 1)
+        self.assertContains(response, 'Mouse em falta')

@@ -83,7 +83,15 @@ class Fornecedor(models.Model):
 ##
 # Produto
 ##
+class ProdutoQuerySet(models.QuerySet):
+    def em_alerta(self):
+        """Produtos com saldo menor ou igual ao estoque mínimo (precisam de reposição)."""
+        return self.filter(estoque__lte=models.F('estoque_minimo'))
+
+
 class Produto(models.Model):
+    objects = ProdutoQuerySet.as_manager()
+
     sku = models.CharField(
         max_length=30,
         unique=True,

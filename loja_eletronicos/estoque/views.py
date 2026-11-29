@@ -4,7 +4,7 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, ProtectedError, Q
+from django.db.models import Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -25,35 +25,73 @@ def _id_do_get(request, nome):
 # ======================
 @login_required
 def index(request):
-    """Página inicial do sistema de estoque."""
+    """Painel inicial: indicadores, produtos em alerta e últimas movimentações."""
     context = {'titulo': 'Bem-vindo à Gestão de Estoque!'}
+    user = request.user
+    if user.has_perm('estoque.view_produto'):
+        produtos = Produto.objects.all()
+        em_alerta = produtos.em_alerta()
+        context.update({
+            'total_produtos': produtos.count(),
+            'total_unidades': produtos.aggregate(total=Sum('estoque'))['total'] or 0,
+            'total_em_alerta': em_alerta.count(),
+            'total_sem_estoque': produtos.filter(estoque=0).count(),
+            'produtos_em_alerta': em_alerta.select_related('categoria').order_by('estoque', 'nome')[:8],
+        })
+    if user.has_perm('estoque.view_movimentacao'):
+        context['ultimas_movimentacoes'] = Movimentacao.objects.select_related('produto', 'usuario', 'fornecedor')[:5]
     return render(request, 'estoque/index_estoque.html', context)
 
 
 # ======================
 # PRODUTOS
 # ======================
-class ProdutoListView(PermissionRequiredMixin, ListView):
-    permission_required = 'estoque.view_produto'
-    model = Produto
-    template_name = 'estoque/produto_list.html'
-    context_object_name = 'produtos'
-    ordering = ['nome']
-    paginate_by = 10
+class ProdutoFiltroMixin:
+    """Busca (nome, SKU, código de barras), filtro por categoria e por alerta de estoque."""
+
+    def get_queryset(self):
+        qs = Produto.objects.select_related('categoria').order_by('nome')
+        self.busca = self.request.GET.get('q', '').strip()
+        self.categoria_id = _id_do_get(self.request, 'categoria')
+        self.so_alerta = self.request.GET.get('alerta') == '1'
+        if self.busca:
+            qs = qs.filter(
+                Q(nome__icontains=self.busca) | Q(sku__icontains=self.busca) | Q(codigo_barras=self.busca)
+            )
+        if self.categoria_id:
+            qs = qs.filter(categoria_id=self.categoria_id)
+        if self.so_alerta:
+            qs = qs.em_alerta()
+        return qs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['categorias'] = Categoria.objects.all()
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        context.update({
+            'busca': self.busca,
+            'categoria_id': self.categoria_id,
+            'so_alerta': self.so_alerta,
+            'querystring': params.urlencode(),
+            'categorias': Categoria.objects.annotate(total_produtos=Count('produtos')).order_by('identificacao'),
+        })
         return context
 
 
-class ProdutoTabelaListView(PermissionRequiredMixin, ListView):
+class ProdutoListView(PermissionRequiredMixin, ProdutoFiltroMixin, ListView):
+    """Produtos em cards."""
     permission_required = 'estoque.view_produto'
-    model = Produto
+    template_name = 'estoque/produto_list.html'
+    context_object_name = 'produtos'
+    paginate_by = 12  # múltiplo de 2, 3 e 4: as linhas da grade ficam sempre completas
+
+
+class ProdutoTabelaListView(PermissionRequiredMixin, ProdutoFiltroMixin, ListView):
+    """Produtos em tabela."""
+    permission_required = 'estoque.view_produto'
     template_name = 'estoque/produto_tabela_list.html'
     context_object_name = 'produtos'
-    ordering = ['nome']
-    paginate_by = 10
+    paginate_by = 20
 
 
 class ProdutoDetailView(PermissionRequiredMixin, DetailView):
@@ -138,6 +176,7 @@ class ProdutoDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView
 class CategoriaListView(PermissionRequiredMixin, ListView):
     permission_required = 'estoque.view_categoria'
     model = Categoria
+    queryset = Categoria.objects.annotate(total_produtos=Count('produtos'))
     template_name = 'estoque/categoria_list.html'
     context_object_name = 'categorias'
     ordering = ['identificacao']
@@ -199,6 +238,7 @@ class CategoriaDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteVi
 class TagListView(PermissionRequiredMixin, ListView):
     permission_required = 'estoque.view_tag'
     model = Tag
+    queryset = Tag.objects.annotate(total_produtos=Count('produtos'))
     template_name = 'estoque/tag_list.html'
     context_object_name = 'tags'
     ordering = ['identificacao']
