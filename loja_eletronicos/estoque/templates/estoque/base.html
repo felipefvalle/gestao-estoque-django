@@ -54,14 +54,14 @@
                         {% endif %}
                         {% if perms.estoque.view_categoria %}
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'categoria-list' %}active{% endif %}" href="{% url 'estoque:categoria-list' %}">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'categoria_list' %}active{% endif %}" href="{% url 'estoque:categoria_list' %}">
                                 <i class="bi bi-bookmark-star-fill"></i> Categorias
                             </a>
                         </li>
                         {% endif %}
                         {% if perms.estoque.view_tag %}
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'tags-list' %}active{% endif %}" href="{% url 'estoque:tags-list' %}">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'tag_list' %}active{% endif %}" href="{% url 'estoque:tag_list' %}">
                                 <i class="bi bi-tags-fill"></i> Tags
                             </a>
                         </li>

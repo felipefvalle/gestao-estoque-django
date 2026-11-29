@@ -224,9 +224,9 @@ class CategoriaCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateVi
     model = Categoria
     template_name = 'estoque/form_generico.html'
     fields = ['identificacao', 'descricao']
-    success_url = reverse_lazy('estoque:categoria-list')
+    success_url = reverse_lazy('estoque:categoria_list')
     extra_context = {'view_title': 'Nova categoria', 'icone': 'bi-bookmark-star',
-                     'cancelar_url': reverse_lazy('estoque:categoria-list')}
+                     'cancelar_url': reverse_lazy('estoque:categoria_list')}
 
 
 class CategoriaUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
@@ -235,9 +235,9 @@ class CategoriaUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateVi
     model = Categoria
     template_name = 'estoque/form_generico.html'
     fields = ['identificacao', 'descricao']
-    success_url = reverse_lazy('estoque:categoria-list')
+    success_url = reverse_lazy('estoque:categoria_list')
     extra_context = {'view_title': 'Editar categoria', 'icone': 'bi-bookmark-star',
-                     'cancelar_url': reverse_lazy('estoque:categoria-list')}
+                     'cancelar_url': reverse_lazy('estoque:categoria_list')}
 
 
 class CategoriaDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
@@ -245,14 +245,14 @@ class CategoriaDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteVi
     success_message = 'Categoria excluída.'
     model = Categoria
     template_name = 'estoque/confirmar_exclusao.html'
-    success_url = reverse_lazy('estoque:categoria-list')
+    success_url = reverse_lazy('estoque:categoria_list')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         total = self.object.produtos.count()
         context.update({
             'tipo_objeto': 'categoria',
-            'cancelar_url': reverse_lazy('estoque:categoria-detail', args=[self.object.pk]),
+            'cancelar_url': reverse_lazy('estoque:categoria_detail', args=[self.object.pk]),
             'aviso': f'{total} produto(s) desta categoria ficarão sem categoria.' if total else '',
         })
         return context
@@ -292,8 +292,8 @@ class TagCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
     model = Tag
     template_name = 'estoque/form_generico.html'
     fields = ['identificacao', 'descricao']
-    success_url = reverse_lazy('estoque:tags-list')
-    extra_context = {'view_title': 'Nova tag', 'icone': 'bi-tag', 'cancelar_url': reverse_lazy('estoque:tags-list')}
+    success_url = reverse_lazy('estoque:tag_list')
+    extra_context = {'view_title': 'Nova tag', 'icone': 'bi-tag', 'cancelar_url': reverse_lazy('estoque:tag_list')}
 
 
 class TagUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
@@ -302,8 +302,8 @@ class TagUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Tag
     template_name = 'estoque/form_generico.html'
     fields = ['identificacao', 'descricao']
-    success_url = reverse_lazy('estoque:tags-list')
-    extra_context = {'view_title': 'Editar tag', 'icone': 'bi-tag', 'cancelar_url': reverse_lazy('estoque:tags-list')}
+    success_url = reverse_lazy('estoque:tag_list')
+    extra_context = {'view_title': 'Editar tag', 'icone': 'bi-tag', 'cancelar_url': reverse_lazy('estoque:tag_list')}
 
 
 class TagDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
@@ -311,14 +311,14 @@ class TagDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
     success_message = 'Tag excluída.'
     model = Tag
     template_name = 'estoque/confirmar_exclusao.html'
-    success_url = reverse_lazy('estoque:tags-list')
+    success_url = reverse_lazy('estoque:tag_list')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         total = self.object.produtos.count()
         context.update({
             'tipo_objeto': 'tag',
-            'cancelar_url': reverse_lazy('estoque:tag-detail', args=[self.object.pk]),
+            'cancelar_url': reverse_lazy('estoque:tag_detail', args=[self.object.pk]),
             'aviso': f'A tag será removida de {total} produto(s).' if total else '',
         })
         return context

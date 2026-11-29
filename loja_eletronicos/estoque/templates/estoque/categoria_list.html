@@ -343,7 +343,7 @@
             </h1>
             <p class="page-subtitle">Organize seus produtos por categorias</p>
         </div>
-        <a href="{% url 'estoque:categoria-create' %}" class="btn btn-add-category">
+        <a href="{% url 'estoque:categoria_create' %}" class="btn btn-add-category">
             <i class="bi bi-plus-circle me-2"></i>Nova Categoria
         </a>
     </div>
@@ -377,13 +377,13 @@
 
                     <!-- Ações -->
                     <div class="category-actions">
-                        <a href="{% url 'estoque:categoria-detail' categoria.pk %}" class="btn-category-action btn-view">
+                        <a href="{% url 'estoque:categoria_detail' categoria.pk %}" class="btn-category-action btn-view">
                             <i class="bi bi-eye"></i>Ver
                         </a>
-                        <a href="{% url 'estoque:categoria-update' categoria.pk %}" class="btn-category-action btn-edit">
+                        <a href="{% url 'estoque:categoria_update' categoria.pk %}" class="btn-category-action btn-edit">
                             <i class="bi bi-pencil"></i>Editar
                         </a>
-                        <a href="{% url 'estoque:categoria-delete' categoria.pk %}" class="btn-category-action btn-delete">
+                        <a href="{% url 'estoque:categoria_delete' categoria.pk %}" class="btn-category-action btn-delete">
                             <i class="bi bi-trash"></i>Excluir
                         </a>
                     </div>
@@ -398,7 +398,7 @@
                 <i class="bi bi-bookmark empty-state-icon"></i>
                 <h4 class="text-muted mb-3">Nenhuma categoria cadastrada</h4>
                 <p class="text-muted mb-4">Organize seus produtos criando categorias.</p>
-                <a href="{% url 'estoque:categoria-create' %}" class="btn btn-add-category">
+                <a href="{% url 'estoque:categoria_create' %}" class="btn btn-add-category">
                     <i class="bi bi-plus-circle me-2"></i>Criar Primeira Categoria
                 </a>
             </div>

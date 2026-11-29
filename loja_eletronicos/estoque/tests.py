@@ -22,10 +22,10 @@ class CategoriaViewsTests(LoggedInTestCase):
         # Bug: o success_url apontava para 'categoria_list' (inexistente) e gerava erro 500.
         categoria = Categoria.objects.create(identificacao='Mouses')
         response = self.client.post(
-            reverse('estoque:categoria-update', args=[categoria.pk]),
+            reverse('estoque:categoria_update', args=[categoria.pk]),
             {'identificacao': 'Mouses e Teclados', 'descricao': 'Periféricos'},
         )
-        self.assertRedirects(response, reverse('estoque:categoria-list'))
+        self.assertRedirects(response, reverse('estoque:categoria_list'))
         categoria.refresh_from_db()
         self.assertEqual(categoria.identificacao, 'Mouses e Teclados')
 
@@ -41,7 +41,7 @@ class AcessoTests(TestCase):
         self.assertRedirects(response, reverse('estoque:index'), fetch_redirect_response=False)
 
     def test_anonimo_e_redirecionado_para_login(self):
-        for url in [reverse('estoque:index'), reverse('estoque:produto_list'), reverse('estoque:categoria-list')]:
+        for url in [reverse('estoque:index'), reverse('estoque:produto_list'), reverse('estoque:categoria_list')]:
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 302)
@@ -52,7 +52,7 @@ class AcessoTests(TestCase):
         self.client.force_login(user)
         self.assertEqual(self.client.get(reverse('estoque:produto_list')).status_code, 403)
         response = self.client.post(
-            reverse('estoque:categoria-delete', args=[self.categoria.pk])
+            reverse('estoque:categoria_delete', args=[self.categoria.pk])
         )
         self.assertEqual(response.status_code, 403)
         self.assertTrue(Categoria.objects.filter(pk=self.categoria.pk).exists())
@@ -62,8 +62,8 @@ class AcessoTests(TestCase):
         user = User.objects.create_user('leitor', password='senha-forte-123')
         user.user_permissions.add(Permission.objects.get(codename='view_categoria'))
         self.client.force_login(user)
-        self.assertEqual(self.client.get(reverse('estoque:categoria-list')).status_code, 200)
-        response = self.client.post(reverse('estoque:categoria-delete', args=[self.categoria.pk]))
+        self.assertEqual(self.client.get(reverse('estoque:categoria_list')).status_code, 200)
+        response = self.client.post(reverse('estoque:categoria_delete', args=[self.categoria.pk]))
         self.assertEqual(response.status_code, 403)
 
 
@@ -144,7 +144,7 @@ class ProdutoFormViewTests(LoggedInTestCase):
 class MensagensTests(LoggedInTestCase):
     def test_mensagens_sao_exibidas_no_layout(self):
         # Bug: o base.html não renderizava as mensagens do Django.
-        response = self.client.post(reverse('estoque:categoria-create'),
+        response = self.client.post(reverse('estoque:categoria_create'),
                                     {'identificacao': 'Cabos', 'descricao': 'x'}, follow=True)
         self.assertContains(response, 'class="mensagens"')
         self.assertContains(response, 'Categoria &quot;Cabos&quot; criada.')
@@ -210,7 +210,7 @@ class ListasDeProdutosTests(LoggedInTestCase):
         # Bug: o template usava categoria.produto_set (inexistente) e o badge ficava vazio.
         response = self.client.get(reverse('estoque:produto_list'))
         self.assertContains(response, '<span class="contagem">15</span>', html=True)
-        response = self.client.get(reverse('estoque:categoria-list'))
+        response = self.client.get(reverse('estoque:categoria_list'))
         self.assertEqual(response.context['categorias'][0].total_produtos, 15)
 
     def test_busca_por_sku_e_nome(self):
@@ -264,7 +264,7 @@ class DetalheCategoriaETagTests(LoggedInTestCase):
 
     def test_resumo_da_tag(self):
         # Bug: "Preço médio" mostrava o preço do primeiro produto e "disponíveis" repetia o total.
-        response = self.client.get(reverse('estoque:tag-detail', args=[self.tag.pk]))
+        response = self.client.get(reverse('estoque:tag_detail', args=[self.tag.pk]))
         resumo = response.context['resumo']
         self.assertEqual(resumo['total'], 2)
         self.assertEqual(resumo['unidades'], 10)
@@ -272,7 +272,7 @@ class DetalheCategoriaETagTests(LoggedInTestCase):
         self.assertEqual(resumo['preco_medio'], Decimal('200'))
 
     def test_categoria_usa_o_mesmo_card(self):
-        response = self.client.get(reverse('estoque:categoria-detail', args=[self.categoria.pk]))
+        response = self.client.get(reverse('estoque:categoria_detail', args=[self.categoria.pk]))
         self.assertContains(response, 'class="card-produto"', count=2)
         self.assertTemplateUsed(response, 'estoque/_card_produto.html')
 
@@ -285,10 +285,10 @@ class TelasPadronizadasTests(LoggedInTestCase):
         produto = Produto.objects.create(sku='C1', nome='Cabo', categoria=categoria)
         produto.tag.add(tag)
         urls = [
-            reverse('estoque:categoria-create'), reverse('estoque:categoria-update', args=[categoria.pk]),
-            reverse('estoque:categoria-delete', args=[categoria.pk]),
-            reverse('estoque:tag-create'), reverse('estoque:tag-update', args=[tag.pk]),
-            reverse('estoque:tag-delete', args=[tag.pk]),
+            reverse('estoque:categoria_create'), reverse('estoque:categoria_update', args=[categoria.pk]),
+            reverse('estoque:categoria_delete', args=[categoria.pk]),
+            reverse('estoque:tag_create'), reverse('estoque:tag_update', args=[tag.pk]),
+            reverse('estoque:tag_delete', args=[tag.pk]),
             reverse('estoque:produto_create'), reverse('estoque:produto_update', args=[produto.pk]),
             reverse('estoque:produto_delete', args=[produto.pk]),
         ]
@@ -299,7 +299,7 @@ class TelasPadronizadasTests(LoggedInTestCase):
     def test_exclusao_de_categoria_avisa_produtos_afetados(self):
         categoria = Categoria.objects.create(identificacao='Cabos')
         Produto.objects.create(sku='C1', nome='Cabo', categoria=categoria)
-        response = self.client.get(reverse('estoque:categoria-delete', args=[categoria.pk]))
+        response = self.client.get(reverse('estoque:categoria_delete', args=[categoria.pk]))
         self.assertContains(response, '1 produto(s) desta categoria ficarão sem categoria')
 
     def test_nenhum_template_usa_bloco_inexistente(self):
@@ -320,7 +320,7 @@ class PaginacaoCategoriasETagsTests(LoggedInTestCase):
         for i in range(12):
             Categoria.objects.create(identificacao=f'Cat {i:02}')
             Tag.objects.create(identificacao=f'Tag {i:02}')
-        for nome in ['estoque:categoria-list', 'estoque:tags-list']:
+        for nome in ['estoque:categoria_list', 'estoque:tag_list']:
             with self.subTest(nome=nome):
                 response = self.client.get(reverse(nome))
                 self.assertContains(response, '?page=2')
