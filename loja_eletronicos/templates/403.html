@@ -1,0 +1,17 @@
+{% extends "estoque/base.html" %}
+
+{% block title %}Acesso negado - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <i class="bi bi-shield-lock" style="font-size: 4rem; color: #ff9b3e;"></i>
+    <h1 class="h3 mt-3">Acesso negado</h1>
+    {% if user.is_authenticated %}
+    <p class="text-secondary">
+        Seu usuário (<strong>{{ user.username }}</strong>) ainda não tem permissão para acessar esta página.<br>
+        Peça a um administrador para liberar seu acesso.
+    </p>
+    {% endif %}
+    <a href="{% url 'estoque:index' %}" class="btn btn-outline-light mt-3">Voltar ao início</a>
+</div>
+{% endblock %}

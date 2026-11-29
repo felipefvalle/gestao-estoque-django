@@ -2,13 +2,14 @@ from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
 from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from .models import Produto, Protuto_Tag, Categoria
 
 
 # ======================
 # PÁGINA INICIAL
 # ======================
+@login_required
 def index(request):
     """
     Página inicial do sistema de estoque.
@@ -20,8 +21,8 @@ def index(request):
 # ======================
 # PRODUTOS
 # ======================
-@method_decorator(login_required, name='dispatch')
-class ProdutoListView(ListView):
+class ProdutoListView(PermissionRequiredMixin, ListView):
+    permission_required = 'estoque.view_produto'
     model = Produto
     template_name = 'estoque/produto_list.html'
     context_object_name = 'produtos'
@@ -34,8 +35,8 @@ class ProdutoListView(ListView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class ProdutoTabelaListView(ListView):
+class ProdutoTabelaListView(PermissionRequiredMixin, ListView):
+    permission_required = 'estoque.view_produto'
     model = Produto
     template_name = 'estoque/produto_tabela_list.html'
     context_object_name = 'produtos'
@@ -43,15 +44,15 @@ class ProdutoTabelaListView(ListView):
     paginate_by = 10
 
 
-@method_decorator(login_required, name='dispatch')
-class ProdutoDetailView(DetailView):
+class ProdutoDetailView(PermissionRequiredMixin, DetailView):
+    permission_required = 'estoque.view_produto'
     model = Produto
     template_name = 'estoque/produto_detail.html'
     context_object_name = 'produto'
 
 
-@method_decorator(login_required, name='dispatch')
-class ProdutoCreateView(CreateView):
+class ProdutoCreateView(PermissionRequiredMixin, CreateView):
+    permission_required = 'estoque.add_produto'
     model = Produto
     template_name = 'estoque/produto_form.html'
     fields = ['nome', 'descricao', 'preco', 'estoque', 'disponivel', 'imagem', 'categoria', 'tag']
@@ -63,8 +64,8 @@ class ProdutoCreateView(CreateView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class ProdutoUpdateView(UpdateView):
+class ProdutoUpdateView(PermissionRequiredMixin, UpdateView):
+    permission_required = 'estoque.change_produto'
     model = Produto
     template_name = 'estoque/produto_form.html'
     fields = ['nome', 'descricao', 'preco', 'estoque', 'disponivel', 'imagem', 'categoria', 'tag']
@@ -76,8 +77,8 @@ class ProdutoUpdateView(UpdateView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class ProdutoDeleteView(DeleteView):
+class ProdutoDeleteView(PermissionRequiredMixin, DeleteView):
+    permission_required = 'estoque.delete_produto'
     model = Produto
     template_name = 'estoque/produto_confirm_delete.html'
     success_url = reverse_lazy('estoque:produto_list')
@@ -87,8 +88,8 @@ class ProdutoDeleteView(DeleteView):
 # ======================
 # CATEGORIAS
 # ======================
-@method_decorator(login_required, name='dispatch')
-class CategoriaListView(ListView):
+class CategoriaListView(PermissionRequiredMixin, ListView):
+    permission_required = 'estoque.view_categoria'
     model = Categoria
     template_name = 'estoque/categoria_list.html'
     context_object_name = 'categorias'
@@ -96,8 +97,8 @@ class CategoriaListView(ListView):
     paginate_by = 10
 
 
-@method_decorator(login_required, name='dispatch')
-class CategoriaDetailView(DetailView):
+class CategoriaDetailView(PermissionRequiredMixin, DetailView):
+    permission_required = 'estoque.view_categoria'
     model = Categoria
     template_name = 'estoque/categoria_detail.html'
     context_object_name = 'categoria'
@@ -108,8 +109,8 @@ class CategoriaDetailView(DetailView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class CategoriaCreateView(CreateView):
+class CategoriaCreateView(PermissionRequiredMixin, CreateView):
+    permission_required = 'estoque.add_categoria'
     model = Categoria
     template_name = 'estoque/categoria_form.html'
     fields = ['identificacao', 'descricao']
@@ -121,8 +122,8 @@ class CategoriaCreateView(CreateView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class CategoriaUpdateView(UpdateView):
+class CategoriaUpdateView(PermissionRequiredMixin, UpdateView):
+    permission_required = 'estoque.change_categoria'
     model = Categoria
     template_name = 'estoque/categoria_update.html'
     fields = ['identificacao', 'descricao']
@@ -134,8 +135,8 @@ class CategoriaUpdateView(UpdateView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class CategoriaDeleteView(DeleteView):
+class CategoriaDeleteView(PermissionRequiredMixin, DeleteView):
+    permission_required = 'estoque.delete_categoria'
     model = Categoria
     template_name = 'estoque/categoria_delete.html'
     context_object_name = 'categoria'
@@ -145,8 +146,8 @@ class CategoriaDeleteView(DeleteView):
 # ======================
 # TAGS
 # ======================
-@method_decorator(login_required, name='dispatch')
-class TagListView(ListView):
+class TagListView(PermissionRequiredMixin, ListView):
+    permission_required = 'estoque.view_protuto_tag'
     model = Protuto_Tag
     template_name = 'estoque/tag_list.html'
     context_object_name = 'tags'
@@ -154,8 +155,8 @@ class TagListView(ListView):
     paginate_by = 10
 
 
-@method_decorator(login_required, name='dispatch')
-class TagDetailView(DetailView):
+class TagDetailView(PermissionRequiredMixin, DetailView):
+    permission_required = 'estoque.view_protuto_tag'
     model = Protuto_Tag
     template_name = 'estoque/tag_detail.html'
     context_object_name = 'tag'
@@ -166,8 +167,8 @@ class TagDetailView(DetailView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class TagCreateView(CreateView):
+class TagCreateView(PermissionRequiredMixin, CreateView):
+    permission_required = 'estoque.add_protuto_tag'
     """
     View responsável por cadastrar uma nova Tag de produto.
     """
@@ -195,8 +196,8 @@ class TagCreateView(CreateView):
         # messages.success(self.request, "Tag criada com sucesso!")
         return response
 
-@method_decorator(login_required, name='dispatch')
-class TagUpdateView(UpdateView):
+class TagUpdateView(PermissionRequiredMixin, UpdateView):
+    permission_required = 'estoque.change_protuto_tag'
     model = Protuto_Tag
     template_name = 'estoque/tag_form.html'
     fields = ['identificacao', 'descricao']
@@ -209,8 +210,8 @@ class TagUpdateView(UpdateView):
         return context
 
 
-@method_decorator(login_required, name='dispatch')
-class TagDeleteView(DeleteView):
+class TagDeleteView(PermissionRequiredMixin, DeleteView):
+    permission_required = 'estoque.delete_protuto_tag'
     model = Protuto_Tag
     template_name = 'estoque/tag_delete.html'
     context_object_name = 'tag'

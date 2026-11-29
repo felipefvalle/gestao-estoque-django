@@ -7,7 +7,7 @@ def registrar(request):
         form = UserCreationForm(request.POST)
         if form.is_valid():
             form.save()
-            messages.success(request, "Usuário criado com sucesso! Faça login para continuar.")
+            messages.success(request, "Usuário criado com sucesso! Um administrador precisa liberar seu acesso ao estoque antes do primeiro uso.")
             return redirect('/contas/login/')
         else:
             for field, errors in form.errors.items():

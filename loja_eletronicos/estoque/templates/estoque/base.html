@@ -139,7 +139,7 @@
     <header>
         <nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm">
             <div class="container">
-                <a class="navbar-brand" href="/estoque/">
+                <a class="navbar-brand" href="{% url 'estoque:index' %}">
                     <i class="bi bi-box-seam-fill"></i> Loja Eletrônicos
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -149,26 +149,34 @@
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <!-- Menu principal -->
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        {% if perms.estoque.view_produto %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'produto_list' %}active{% endif %}" href="{% url 'estoque:produto_list' %}">
                                 <i class="bi bi-grid-fill"></i> Dashboard
                             </a>
                         </li>
+                        {% endif %}
+                        {% if perms.estoque.view_produto %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'produto_tabela_list' %}active{% endif %}" href="{% url 'estoque:produto_tabela_list' %}">
                                 <i class="bi bi-box-fill"></i> Produtos
                             </a>
                         </li>
+                        {% endif %}
+                        {% if perms.estoque.view_categoria %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'categoria-list' %}active{% endif %}" href="{% url 'estoque:categoria-list' %}">
                                 <i class="bi bi-bookmark-star-fill"></i> Categorias
                             </a>
                         </li>
+                        {% endif %}
+                        {% if perms.estoque.view_protuto_tag %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'tags-list' %}active{% endif %}" href="{% url 'estoque:tags-list' %}">
                                 <i class="bi bi-tags-fill"></i> Tags
                             </a>
                         </li>
+                        {% endif %}
                     </ul>
 
                     <!-- LOGIN / LOGOUT -->
