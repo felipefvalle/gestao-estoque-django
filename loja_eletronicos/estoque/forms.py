@@ -1,0 +1,65 @@
+from django import forms
+
+from .models import Fornecedor, Movimentacao, Produto
+
+CAMPOS_PRODUTO = [
+    'sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo',
+    'disponivel', 'imagem', 'categoria', 'tag',
+]
+
+
+class ProdutoForm(forms.ModelForm):
+    """Edição de produto. O saldo NÃO é editável aqui: use movimentações."""
+
+    class Meta:
+        model = Produto
+        fields = CAMPOS_PRODUTO
+
+    def clean_sku(self):
+        return self.cleaned_data['sku'].strip().upper()
+
+
+class ProdutoCreateForm(ProdutoForm):
+    """Cadastro de produto, com saldo inicial opcional (gera uma entrada no histórico)."""
+
+    estoque_inicial = forms.IntegerField(
+        label='Saldo inicial', min_value=0, initial=0, required=False,
+    )
+
+
+class MovimentacaoForm(forms.ModelForm):
+    quantidade = forms.IntegerField(
+        label='Quantidade', min_value=0,
+        help_text='Entrada/saída: quantidade movimentada. Ajuste: novo saldo contado no inventário.',
+    )
+
+    class Meta:
+        model = Movimentacao
+        fields = ['produto', 'tipo', 'quantidade', 'fornecedor', 'motivo']
+        widgets = {'tipo': forms.RadioSelect(attrs={'class': 'btn-check'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['produto'].queryset = Produto.objects.order_by('nome')
+        self.fields['produto'].label_from_instance = lambda p: f'{p.sku} - {p.nome} (saldo: {p.estoque})'
+        self.fields['fornecedor'].queryset = Fornecedor.objects.filter(ativo=True)
+        self.fields['fornecedor'].help_text = 'Apenas para entradas.'
+
+    def clean(self):
+        dados = super().clean()
+        tipo = dados.get('tipo')
+        quantidade = dados.get('quantidade')
+        if dados.get('fornecedor') and tipo != Movimentacao.ENTRADA:
+            self.add_error('fornecedor', 'Fornecedor só pode ser informado em entradas.')
+        if tipo in (Movimentacao.ENTRADA, Movimentacao.SAIDA) and quantidade == 0:
+            self.add_error('quantidade', 'A quantidade deve ser maior que zero.')
+        if tipo == Movimentacao.AJUSTE and not dados.get('motivo'):
+            self.add_error('motivo', 'Informe o motivo do ajuste (ex.: inventário, avaria, perda).')
+        return dados
+
+
+class MovimentacaoFiltroForm(forms.Form):
+    q = forms.CharField(label='Produto (nome ou SKU)', required=False)
+    tipo = forms.ChoiceField(label='Tipo', required=False, choices=[('', 'Todos')] + Movimentacao.TIPOS)
+    data_inicio = forms.DateField(label='De', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    data_fim = forms.DateField(label='Até', required=False, widget=forms.DateInput(attrs={'type': 'date'}))

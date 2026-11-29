@@ -1,10 +1,23 @@
-from django.shortcuts import render
-from django.urls import reverse_lazy
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from .models import Produto, Tag, Categoria
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import ProtectedError, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+
+from .forms import MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm
+from .models import Categoria, Movimentacao, Produto, Tag
+from .services import registrar_movimentacao
+
+
+def _id_do_get(request, nome):
+    """Lê um id numérico da querystring (ou None)."""
+    valor = request.GET.get(nome, '')
+    return int(valor) if valor.isdigit() else None
 
 
 # ======================
@@ -12,9 +25,7 @@ from .models import Produto, Tag, Categoria
 # ======================
 @login_required
 def index(request):
-    """
-    Página inicial do sistema de estoque.
-    """
+    """Página inicial do sistema de estoque."""
     context = {'titulo': 'Bem-vindo à Gestão de Estoque!'}
     return render(request, 'estoque/index_estoque.html', context)
 
@@ -51,14 +62,35 @@ class ProdutoDetailView(PermissionRequiredMixin, DetailView):
     template_name = 'estoque/produto_detail.html'
     context_object_name = 'produto'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['movimentacoes'] = self.object.movimentacoes.select_related('usuario', 'fornecedor')[:10]
+        return context
+
 
 class ProdutoCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
-    success_message = 'Produto "%(nome)s" cadastrado com sucesso.'
     permission_required = 'estoque.add_produto'
+    success_message = 'Produto "%(nome)s" cadastrado com sucesso.'
     model = Produto
     template_name = 'estoque/produto_form.html'
-    fields = ['sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo', 'disponivel', 'imagem', 'categoria', 'tag']
     success_url = reverse_lazy('estoque:produto_list')
+
+    def get_form_class(self):
+        # Só quem pode movimentar o estoque informa saldo inicial.
+        if self.request.user.has_perm('estoque.add_movimentacao'):
+            return ProdutoCreateForm
+        return ProdutoForm
+
+    def form_valid(self, form):
+        estoque_inicial = form.cleaned_data.get('estoque_inicial') or 0
+        with transaction.atomic():
+            response = super().form_valid(form)
+            if estoque_inicial > 0:
+                registrar_movimentacao(
+                    self.object, Movimentacao.ENTRADA, estoque_inicial,
+                    usuario=self.request.user, motivo='Saldo inicial no cadastro',
+                )
+        return response
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -67,11 +99,11 @@ class ProdutoCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView
 
 
 class ProdutoUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
-    success_message = 'Produto "%(nome)s" atualizado.'
     permission_required = 'estoque.change_produto'
+    success_message = 'Produto "%(nome)s" atualizado.'
     model = Produto
+    form_class = ProdutoForm
     template_name = 'estoque/produto_form.html'
-    fields = ['sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo', 'disponivel', 'imagem', 'categoria', 'tag']
     success_url = reverse_lazy('estoque:produto_list')
 
     def get_context_data(self, **kwargs):
@@ -81,12 +113,23 @@ class ProdutoUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView
 
 
 class ProdutoDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
-    success_message = 'Produto excluído.'
     permission_required = 'estoque.delete_produto'
+    success_message = 'Produto excluído.'
     model = Produto
     template_name = 'estoque/produto_confirm_delete.html'
     success_url = reverse_lazy('estoque:produto_list')
     context_object_name = 'produto'
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(
+                self.request,
+                f'"{self.object.nome}" possui movimentações registradas e não pode ser excluído, '
+                'para preservar o histórico. Marque-o como indisponível.',
+            )
+            return redirect('estoque:produto_detail', pk=self.object.pk)
 
 
 # ======================
@@ -114,8 +157,8 @@ class CategoriaDetailView(PermissionRequiredMixin, DetailView):
 
 
 class CategoriaCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
-    success_message = 'Categoria "%(identificacao)s" criada.'
     permission_required = 'estoque.add_categoria'
+    success_message = 'Categoria "%(identificacao)s" criada.'
     model = Categoria
     template_name = 'estoque/categoria_form.html'
     fields = ['identificacao', 'descricao']
@@ -128,8 +171,8 @@ class CategoriaCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateVi
 
 
 class CategoriaUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
-    success_message = 'Categoria "%(identificacao)s" atualizada.'
     permission_required = 'estoque.change_categoria'
+    success_message = 'Categoria "%(identificacao)s" atualizada.'
     model = Categoria
     template_name = 'estoque/categoria_update.html'
     fields = ['identificacao', 'descricao']
@@ -142,8 +185,8 @@ class CategoriaUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateVi
 
 
 class CategoriaDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
-    success_message = 'Categoria excluída.'
     permission_required = 'estoque.delete_categoria'
+    success_message = 'Categoria excluída.'
     model = Categoria
     template_name = 'estoque/categoria_delete.html'
     context_object_name = 'categoria'
@@ -175,20 +218,15 @@ class TagDetailView(PermissionRequiredMixin, DetailView):
 
 
 class TagCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
-    success_message = 'Tag "%(identificacao)s" criada.'
+    """Cadastro de uma nova Tag de produto."""
     permission_required = 'estoque.add_tag'
-    """
-    View responsável por cadastrar uma nova Tag de produto.
-    """
+    success_message = 'Tag "%(identificacao)s" criada.'
     model = Tag
     template_name = 'estoque/tag_form.html'
     fields = ['identificacao', 'descricao']
-    success_url = reverse_lazy('estoque:tags-list')  # redireciona para a lista após salvar
+    success_url = reverse_lazy('estoque:tags-list')
 
     def get_context_data(self, **kwargs):
-        """
-        Adiciona contexto extra para o template — usado no título e cabeçalho.
-        """
         context = super().get_context_data(**kwargs)
         context['view_title'] = 'Cadastrar Nova Tag'
         context['button_text'] = 'Salvar Tag'
@@ -197,8 +235,8 @@ class TagCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
 
 
 class TagUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
-    success_message = 'Tag "%(identificacao)s" atualizada.'
     permission_required = 'estoque.change_tag'
+    success_message = 'Tag "%(identificacao)s" atualizada.'
     model = Tag
     template_name = 'estoque/tag_form.html'
     fields = ['identificacao', 'descricao']
@@ -212,9 +250,85 @@ class TagUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
 
 
 class TagDeleteView(PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
-    success_message = 'Tag excluída.'
     permission_required = 'estoque.delete_tag'
+    success_message = 'Tag excluída.'
     model = Tag
     template_name = 'estoque/tag_delete.html'
     context_object_name = 'tag'
     success_url = reverse_lazy('estoque:tags-list')
+
+
+# ======================
+# MOVIMENTAÇÕES
+# ======================
+class MovimentacaoListView(PermissionRequiredMixin, ListView):
+    """Histórico de entradas, saídas e ajustes, com filtros."""
+    permission_required = 'estoque.view_movimentacao'
+    model = Movimentacao
+    template_name = 'estoque/movimentacao_list.html'
+    context_object_name = 'movimentacoes'
+    paginate_by = 25
+
+    def get_queryset(self):
+        qs = Movimentacao.objects.select_related('produto', 'usuario', 'fornecedor')
+        self.produto_id = _id_do_get(self.request, 'produto')
+        if self.produto_id:
+            qs = qs.filter(produto_id=self.produto_id)
+        self.filtro = MovimentacaoFiltroForm(self.request.GET or None)
+        if self.filtro.is_valid():
+            dados = self.filtro.cleaned_data
+            if dados['q']:
+                qs = qs.filter(Q(produto__nome__icontains=dados['q']) | Q(produto__sku__icontains=dados['q']))
+            if dados['tipo']:
+                qs = qs.filter(tipo=dados['tipo'])
+            if dados['data_inicio']:
+                qs = qs.filter(data__date__gte=dados['data_inicio'])
+            if dados['data_fim']:
+                qs = qs.filter(data__date__lte=dados['data_fim'])
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['filtro'] = self.filtro
+        if self.produto_id:
+            context['produto_filtrado'] = Produto.objects.filter(pk=self.produto_id).first()
+        # Mantém os filtros ao trocar de página.
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        context['querystring'] = params.urlencode()
+        return context
+
+
+class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
+    """Registra entrada, saída ou ajuste. O saldo é alterado pelo serviço, nunca direto."""
+    permission_required = 'estoque.add_movimentacao'
+    model = Movimentacao
+    form_class = MovimentacaoForm
+    template_name = 'estoque/movimentacao_form.html'
+
+    def get_initial(self):
+        initial = super().get_initial()
+        produto_id = _id_do_get(self.request, 'produto')
+        if produto_id:
+            initial['produto'] = get_object_or_404(Produto, pk=produto_id)
+        tipo = self.request.GET.get('tipo')
+        if tipo in dict(Movimentacao.TIPOS):
+            initial['tipo'] = tipo
+        return initial
+
+    def form_valid(self, form):
+        dados = form.cleaned_data
+        try:
+            mov = registrar_movimentacao(
+                dados['produto'], dados['tipo'], dados['quantidade'],
+                usuario=self.request.user, motivo=dados['motivo'], fornecedor=dados['fornecedor'],
+            )
+        except ValidationError as erro:
+            form.add_error(None, erro)
+            return self.form_invalid(form)
+        messages.success(
+            self.request,
+            f'{mov.get_tipo_display()} registrada: {mov.produto.nome} '
+            f'passou de {mov.saldo_anterior} para {mov.saldo_posterior} un.',
+        )
+        return redirect('estoque:produto_detail', pk=mov.produto_id)

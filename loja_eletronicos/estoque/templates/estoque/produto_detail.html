@@ -228,6 +228,17 @@ p, span, dd, dt, strong {
         <div class="col-lg-6">
             <header class="product-header">
                 <h1 class="product-title" itemprop="name">{{ produto.nome }}</h1>
+                <p class="texto-suave mb-2">
+                    SKU <strong itemprop="sku">{{ produto.sku }}</strong>
+                    {% if produto.codigo_barras %} · EAN <span itemprop="gtin">{{ produto.codigo_barras }}</span>{% endif %}
+                </p>
+                {% if produto.em_alerta %}
+                <div class="alert alert-warning py-2 mb-3">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    {% if produto.estoque == 0 %}Produto sem estoque.{% else %}Estoque abaixo do mínimo ({{ produto.estoque_minimo }} un.).{% endif %}
+                    Providencie reposição.
+                </div>
+                {% endif %}
                 <p class="product-description" itemprop="description">
                     {{ produto.descricao|default:"Sem descrição disponível." }}
                 </p>
@@ -245,6 +256,7 @@ p, span, dd, dt, strong {
                         <dt class="info-label">Estoque</dt>
                         <dd class="info-value" itemprop="inventoryLevel">
                             {{ produto.estoque|intcomma }} unidades
+                            <div class="small texto-suave">mínimo: {{ produto.estoque_minimo }}</div>
                         </dd>
                     </div>
                     <div class="col-md-6">
@@ -283,6 +295,17 @@ p, span, dd, dt, strong {
 
             <!-- Botões -->
             <nav class="action-buttons">
+                {% if perms.estoque.add_movimentacao %}
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-custom">
+                    <i class="bi bi-box-arrow-in-down me-1"></i>Entrada
+                </a>
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-custom">
+                    <i class="bi bi-box-arrow-up me-1"></i>Saída
+                </a>
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-outline-info btn-custom">
+                    <i class="bi bi-clipboard-check me-1"></i>Ajuste
+                </a>
+                {% endif %}
                 <a href="{% url 'estoque:produto_update' produto.pk %}"
                    class="btn btn-warning btn-custom btn-edit"
                    aria-label="Editar produto {{ produto.nome }}">
@@ -296,5 +319,15 @@ p, span, dd, dt, strong {
             </nav>
         </div>
     </article>
+
+    {% if perms.estoque.view_movimentacao %}
+    <section class="painel p-0 overflow-hidden mt-4">
+        <div class="d-flex justify-content-between align-items-center p-3">
+            <h2 class="h5 mb-0"><i class="bi bi-clock-history me-2"></i>Últimas movimentações</h2>
+            <a href="{% url 'estoque:movimentacao_list' %}?produto={{ produto.pk }}" class="btn btn-sm btn-outline-light">Histórico completo</a>
+        </div>
+        {% include 'estoque/_tabela_movimentacoes.html' with mostrar_produto=False %}
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

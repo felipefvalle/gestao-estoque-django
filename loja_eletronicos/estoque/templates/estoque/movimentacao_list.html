@@ -1,0 +1,48 @@
+{% extends 'estoque/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Movimentações - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-clock-history me-2"></i>Movimentações
+        {% if produto_filtrado %}<small class="texto-suave">· {{ produto_filtrado.nome }}</small>{% endif %}
+    </h1>
+    {% if perms.estoque.add_movimentacao %}
+    <a href="{% url 'estoque:movimentacao_create' %}{% if produto_filtrado %}?produto={{ produto_filtrado.pk }}{% endif %}" class="btn btn-primario">
+        <i class="bi bi-plus-circle me-1"></i>Nova movimentação
+    </a>
+    {% endif %}
+</div>
+
+<form method="get" class="painel row g-2 align-items-end">
+    {% if produto_filtrado %}<input type="hidden" name="produto" value="{{ produto_filtrado.pk }}">{% endif %}
+    <div class="col-md-4">
+        <label class="form-label" for="{{ filtro.q.id_for_label }}">{{ filtro.q.label }}</label>
+        {% render_field filtro.q class="form-control" placeholder="Buscar..." %}
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="{{ filtro.tipo.id_for_label }}">{{ filtro.tipo.label }}</label>
+        {% render_field filtro.tipo class="form-select" %}
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="{{ filtro.data_inicio.id_for_label }}">{{ filtro.data_inicio.label }}</label>
+        {% render_field filtro.data_inicio class="form-control" %}
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="{{ filtro.data_fim.id_for_label }}">{{ filtro.data_fim.label }}</label>
+        {% render_field filtro.data_fim class="form-control" %}
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primario flex-fill"><i class="bi bi-funnel"></i> Filtrar</button>
+        <a href="{% url 'estoque:movimentacao_list' %}" class="btn btn-outline-light" title="Limpar filtros"><i class="bi bi-x-lg"></i></a>
+    </div>
+</form>
+
+<div class="painel p-0 overflow-hidden">
+    {% include 'estoque/_tabela_movimentacoes.html' with mostrar_produto=True %}
+</div>
+
+{% include 'estoque/_paginacao.html' %}
+{% endblock %}

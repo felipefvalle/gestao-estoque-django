@@ -33,4 +33,8 @@ urlpatterns = [
     path('tags/<int:pk>/editar/', views.TagUpdateView.as_view(), name='tag-update'),
     path('tags/<int:pk>/deletar/', views.TagDeleteView.as_view(), name='tag-delete'),
 
+    # Movimentações
+    path('movimentacoes/', views.MovimentacaoListView.as_view(), name='movimentacao_list'),
+    path('movimentacoes/nova/', views.MovimentacaoCreateView.as_view(), name='movimentacao_create'),
+
 ]
