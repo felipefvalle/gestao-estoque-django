@@ -229,3 +229,23 @@ class ListasDeProdutosTests(LoggedInTestCase):
         response = self.client.get(reverse('estoque:index'))
         self.assertEqual(response.context['total_em_alerta'], 1)
         self.assertContains(response, 'Mouse em falta')
+
+
+class GruposDeAcessoTests(TestCase):
+    def test_estoquista_movimenta_mas_nao_altera_historico(self):
+        from django.contrib.auth.models import Group
+        user = User.objects.create_user('joao')
+        user.groups.add(Group.objects.get(name='Estoquista'))
+        self.assertTrue(user.has_perm('estoque.add_movimentacao'))
+        self.assertTrue(user.has_perm('estoque.change_produto'))
+        self.assertFalse(user.has_perm('estoque.change_movimentacao'))
+        self.assertFalse(user.has_perm('estoque.delete_movimentacao'))
+
+    def test_consulta_so_visualiza(self):
+        from django.contrib.auth.models import Group
+        user = User.objects.create_user('maria')
+        user.groups.add(Group.objects.get(name='Consulta'))
+        self.assertTrue(user.has_perm('estoque.view_produto'))
+        self.assertTrue(user.has_perm('estoque.view_movimentacao'))
+        self.assertFalse(user.has_perm('estoque.add_produto'))
+        self.assertFalse(user.has_perm('estoque.add_movimentacao'))
