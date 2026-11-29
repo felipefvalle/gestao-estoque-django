@@ -1,8 +1,12 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Categoria
+from .models import Categoria, Fornecedor, Produto
 
 
 class LoggedInTestCase(TestCase):
@@ -61,3 +65,77 @@ class AcessoTests(TestCase):
         self.assertEqual(self.client.get(reverse('estoque:categoria-list')).status_code, 200)
         response = self.client.post(reverse('estoque:categoria-delete', args=[self.categoria.pk]))
         self.assertEqual(response.status_code, 403)
+
+
+class ProdutoModelTests(TestCase):
+    def test_preco_negativo_e_invalido(self):
+        # Bug: o formulário aceitava preço negativo.
+        produto = Produto(sku='X-1', nome='Mouse', preco=Decimal('-5'))
+        with self.assertRaises(ValidationError) as ctx:
+            produto.full_clean()
+        self.assertIn('preco', ctx.exception.message_dict)
+
+    def test_banco_recusa_saldo_negativo(self):
+        produto = Produto.objects.create(sku='X-1', nome='Mouse')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Produto.objects.filter(pk=produto.pk).update(estoque=-1)
+
+    def test_sku_e_unico(self):
+        Produto.objects.create(sku='X-1', nome='Mouse')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Produto.objects.create(sku='X-1', nome='Outro mouse')
+
+    def test_codigo_de_barras_vazio_nao_conflita(self):
+        Produto.objects.create(sku='A', nome='A', codigo_barras='')
+        Produto.objects.create(sku='B', nome='B', codigo_barras='')
+        self.assertEqual(Produto.objects.filter(codigo_barras__isnull=True).count(), 2)
+
+    def test_codigo_de_barras_invalido(self):
+        with self.assertRaises(ValidationError):
+            Produto(sku='A', nome='A', codigo_barras='12AB').full_clean()
+
+    def test_produto_pode_ser_salvo_sem_tag(self):
+        # Bug: o campo tag era obrigatório no formulário.
+        self.assertTrue(Produto._meta.get_field('tag').blank)
+
+    def test_alerta_de_estoque_minimo(self):
+        produto = Produto(sku='A', nome='A', estoque=3, estoque_minimo=5)
+        self.assertTrue(produto.em_alerta)
+        produto.estoque = 6
+        self.assertFalse(produto.em_alerta)
+
+
+class FornecedorModelTests(TestCase):
+    def test_cnpj_vazio_nao_conflita(self):
+        Fornecedor.objects.create(nome='Fornecedor A', cnpj='')
+        Fornecedor.objects.create(nome='Fornecedor B', cnpj='')
+        self.assertEqual(Fornecedor.objects.filter(cnpj__isnull=True).count(), 2)
+
+    def test_cnpj_precisa_de_14_digitos(self):
+        with self.assertRaises(ValidationError):
+            Fornecedor(nome='X', cnpj='123').full_clean()
+
+
+class ProdutoFormViewTests(LoggedInTestCase):
+    def dados(self, **extra):
+        dados = {'sku': 'NOTE-001', 'nome': 'Notebook', 'descricao': 'x', 'preco': '3500.00',
+                 'estoque_minimo': '2', 'disponivel': 'on'}
+        dados.update(extra)
+        return dados
+
+    def test_cria_produto_sem_tag(self):
+        response = self.client.post(reverse('estoque:produto_create'), self.dados())
+        self.assertRedirects(response, reverse('estoque:produto_list'))
+        self.assertTrue(Produto.objects.filter(sku='NOTE-001').exists())
+
+    def test_formulario_recusa_preco_negativo(self):
+        response = self.client.post(reverse('estoque:produto_create'), self.dados(preco='-5'))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('preco', response.context['form'].errors)
+        self.assertFalse(Produto.objects.exists())
+
+    def test_formulario_nao_altera_saldo(self):
+        produto = Produto.objects.create(sku='NOTE-001', nome='Notebook', estoque=5)
+        self.client.post(reverse('estoque:produto_update', args=[produto.pk]), self.dados(estoque='999'))
+        produto.refresh_from_db()
+        self.assertEqual(produto.estoque, 5)

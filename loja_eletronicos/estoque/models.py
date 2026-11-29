@@ -1,4 +1,7 @@
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+
+somente_digitos = RegexValidator(r'^\d+$', 'Use apenas números.')
 
 
 ##
@@ -46,9 +49,57 @@ class Tag(models.Model):
         verbose_name = "Tag"
         verbose_name_plural = "Tags"
 ##
+# Fornecedor
+##
+class Fornecedor(models.Model):
+    nome = models.CharField(max_length=150, unique=True, verbose_name="Nome / Razão social")
+    cnpj = models.CharField(
+        max_length=14, unique=True, null=True, blank=True, verbose_name="CNPJ",
+        validators=[somente_digitos, RegexValidator(r'^\d{14}$', 'O CNPJ deve ter 14 dígitos.')],
+        help_text="Somente números (14 dígitos)",
+    )
+    contato = models.CharField(max_length=100, blank=True, verbose_name="Pessoa de contato")
+    email = models.EmailField(blank=True, verbose_name="E-mail")
+    telefone = models.CharField(max_length=20, blank=True, verbose_name="Telefone")
+    observacoes = models.TextField(blank=True, verbose_name="Observações")
+    ativo = models.BooleanField(default=True, verbose_name="Ativo")
+    data_criacao = models.DateTimeField(auto_now_add=True, verbose_name="Data de criação")
+
+    def save(self, *args, **kwargs):
+        # CNPJ vazio vira NULL para não violar a restrição de unicidade.
+        self.cnpj = self.cnpj or None
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nome
+
+    class Meta:
+        verbose_name = "Fornecedor"
+        verbose_name_plural = "Fornecedores"
+        ordering = ['nome']
+
+
+##
 # Produto
 ##
 class Produto(models.Model):
+    sku = models.CharField(
+        max_length=30,
+        unique=True,
+        verbose_name="SKU",
+        help_text="Código interno único do produto (ex.: NOTE-ACER-001)",
+    )
+
+    codigo_barras = models.CharField(
+        max_length=14,
+        unique=True,
+        null=True,
+        blank=True,
+        validators=[somente_digitos, RegexValidator(r'^(\d{8}|\d{12,14})$', 'Código de barras deve ter 8, 12, 13 ou 14 dígitos.')],
+        verbose_name="Código de barras",
+        help_text="EAN/GTIN (opcional, somente números)",
+    )
+
     nome = models.CharField(
         max_length=100,
         verbose_name="Nome do produto",
@@ -66,13 +117,21 @@ class Produto(models.Model):
         decimal_places=2, 
         verbose_name="Preço",
         help_text="Preço de venda do produto",
-        default=0.0
+        default=0,
+        validators=[MinValueValidator(0)],
     )
     
     estoque = models.PositiveIntegerField(
         default=0, 
-        verbose_name="Qt de produtos",
-        help_text="Quantidade do produto em estoque"
+        verbose_name="Saldo em estoque",
+        help_text="Quantidade em estoque. Alterada apenas por movimentações.",
+        editable=False,
+    )
+
+    estoque_minimo = models.PositiveIntegerField(
+        default=0,
+        verbose_name="Estoque mínimo",
+        help_text="Abaixo ou igual a este saldo o produto entra em alerta de reposição",
     )
 
     disponivel = models.BooleanField(        
@@ -109,15 +168,30 @@ class Produto(models.Model):
         related_name="produtos"
     )
     
-    tag = models.ManyToManyField (
+    tag = models.ManyToManyField(
         Tag,
-        related_name="produtos"
+        related_name="produtos",
+        blank=True,
+        verbose_name="Tags",
     )
     
+    def save(self, *args, **kwargs):
+        self.codigo_barras = self.codigo_barras or None
+        super().save(*args, **kwargs)
+
+    @property
+    def em_alerta(self):
+        """True quando o saldo atingiu (ou ficou abaixo de) o estoque mínimo."""
+        return self.estoque <= self.estoque_minimo
+
     def __str__(self):
-        return self.nome
+        return f"{self.nome} ({self.sku})"
 
     class Meta:
         verbose_name = "Produto"
         verbose_name_plural = "Produtos"
         ordering = ['nome']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(estoque__gte=0), name='produto_estoque_nao_negativo'),
+            models.CheckConstraint(condition=models.Q(preco__gte=0), name='produto_preco_nao_negativo'),
+        ]

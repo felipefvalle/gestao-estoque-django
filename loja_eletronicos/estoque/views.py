@@ -55,7 +55,7 @@ class ProdutoCreateView(PermissionRequiredMixin, CreateView):
     permission_required = 'estoque.add_produto'
     model = Produto
     template_name = 'estoque/produto_form.html'
-    fields = ['nome', 'descricao', 'preco', 'estoque', 'disponivel', 'imagem', 'categoria', 'tag']
+    fields = ['sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo', 'disponivel', 'imagem', 'categoria', 'tag']
     success_url = reverse_lazy('estoque:produto_list')
 
     def get_context_data(self, **kwargs):
@@ -68,7 +68,7 @@ class ProdutoUpdateView(PermissionRequiredMixin, UpdateView):
     permission_required = 'estoque.change_produto'
     model = Produto
     template_name = 'estoque/produto_form.html'
-    fields = ['nome', 'descricao', 'preco', 'estoque', 'disponivel', 'imagem', 'categoria', 'tag']
+    fields = ['sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo', 'disponivel', 'imagem', 'categoria', 'tag']
     success_url = reverse_lazy('estoque:produto_list')
 
     def get_context_data(self, **kwargs):
