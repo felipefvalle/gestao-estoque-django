@@ -40,6 +40,7 @@ class MovimentacaoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['tipo'].choices = Movimentacao.TIPOS  # sem a opção vazia
         self.fields['produto'].queryset = Produto.objects.order_by('nome')
         self.fields['produto'].label_from_instance = lambda p: f'{p.sku} - {p.nome} (saldo: {p.estoque})'
         self.fields['fornecedor'].queryset = Fornecedor.objects.filter(ativo=True)

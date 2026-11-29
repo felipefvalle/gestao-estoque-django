@@ -47,8 +47,8 @@ body {
         linear-gradient(135deg, #0f0f11 0%, #1a1a1f 100%);
     border-radius: 24px;
     text-align: center;
-    padding: 120px 40px;
-    margin: 30px 0 80px 0;
+    padding: 48px 40px;
+    margin: 10px 0 32px 0;
     position: relative;
     overflow: hidden;
     box-shadow: var(--shadow);
@@ -313,7 +313,7 @@ body {
 
 @media (max-width: 768px) {
     .hero {
-        padding: 80px 20px;
+        padding: 32px 20px;
         margin: 20px 0 60px 0;
     }
     
@@ -456,7 +456,7 @@ body {
                 <h2 class="h5 mb-0"><i class="bi bi-clock-history me-2"></i>Últimas movimentações</h2>
                 <a href="{% url 'estoque:movimentacao_list' %}" class="btn btn-sm btn-outline-light">Ver todas</a>
             </div>
-            {% include 'estoque/_tabela_movimentacoes.html' with movimentacoes=ultimas_movimentacoes mostrar_produto=True %}
+            {% include 'estoque/_tabela_movimentacoes.html' with movimentacoes=ultimas_movimentacoes mostrar_produto=True compacto=True %}
         </div>
     </div>
     {% endif %}

@@ -3,7 +3,7 @@
 
 {% block title %}{{ produto.nome }} - Loja de Eletrônicos{% endblock %}
 
-{% block extra_css %}
+{% block custom_css %}
 {{ block.super }}
 <style>
 :root {
@@ -249,7 +249,7 @@ p, span, dd, dt, strong {
                     <div class="col-md-6">
                         <dt class="info-label">Preço</dt>
                         <dd class="info-value price-tag" itemprop="price">
-                            R$ {{ produto.preco|floatformat:2|intcomma }}
+                            R$ {{ produto.preco|floatformat:"2g" }}
                         </dd>
                     </div>
                     <div class="col-md-6">

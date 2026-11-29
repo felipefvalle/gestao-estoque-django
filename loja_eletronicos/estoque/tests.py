@@ -275,3 +275,39 @@ class DetalheCategoriaETagTests(LoggedInTestCase):
         response = self.client.get(reverse('estoque:categoria-detail', args=[self.categoria.pk]))
         self.assertContains(response, 'class="card-produto"', count=2)
         self.assertTemplateUsed(response, 'estoque/_card_produto.html')
+
+
+class TelasPadronizadasTests(LoggedInTestCase):
+    def test_formularios_e_exclusoes_abrem(self):
+        from .models import Tag
+        categoria = Categoria.objects.create(identificacao='Cabos')
+        tag = Tag.objects.create(identificacao='Promo')
+        produto = Produto.objects.create(sku='C1', nome='Cabo', categoria=categoria)
+        produto.tag.add(tag)
+        urls = [
+            reverse('estoque:categoria-create'), reverse('estoque:categoria-update', args=[categoria.pk]),
+            reverse('estoque:categoria-delete', args=[categoria.pk]),
+            reverse('estoque:tag-create'), reverse('estoque:tag-update', args=[tag.pk]),
+            reverse('estoque:tag-delete', args=[tag.pk]),
+            reverse('estoque:produto_create'), reverse('estoque:produto_update', args=[produto.pk]),
+            reverse('estoque:produto_delete', args=[produto.pk]),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_exclusao_de_categoria_avisa_produtos_afetados(self):
+        categoria = Categoria.objects.create(identificacao='Cabos')
+        Produto.objects.create(sku='C1', nome='Cabo', categoria=categoria)
+        response = self.client.get(reverse('estoque:categoria-delete', args=[categoria.pk]))
+        self.assertContains(response, '1 produto(s) desta categoria ficarão sem categoria')
+
+    def test_nenhum_template_usa_bloco_inexistente(self):
+        # Bug: blocos extra_css/extra_js não existem no base.html e o CSS era descartado.
+        from pathlib import Path
+        pasta = Path(__file__).parent / 'templates'
+        for arquivo in pasta.rglob('*.html'):
+            texto = arquivo.read_text(encoding='utf-8')
+            with self.subTest(arquivo=arquivo.name):
+                self.assertNotIn('block extra_css', texto)
+                self.assertNotIn('block extra_js', texto)

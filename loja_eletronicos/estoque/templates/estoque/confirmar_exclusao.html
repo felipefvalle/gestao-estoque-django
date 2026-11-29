@@ -1,0 +1,21 @@
+{% extends 'estoque/base.html' %}
+
+{# Confirmação de exclusão padrão. Contexto: object, tipo_objeto, cancelar_url, aviso (opcional) #}
+{% block title %}Excluir {{ tipo_objeto }} - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="painel mx-auto text-center" style="max-width: 560px;">
+    <i class="bi bi-exclamation-triangle text-warning" style="font-size: 3rem;"></i>
+    <h1 class="h4 mt-2">Excluir {{ tipo_objeto }}?</h1>
+    <p class="texto-suave">
+        Tem certeza que deseja excluir <strong class="text-light">{{ object }}</strong>?
+        Esta ação não pode ser desfeita.
+    </p>
+    {% if aviso %}<div class="alert alert-warning text-start">{{ aviso }}</div>{% endif %}
+    <form method="post" class="d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <a href="{{ cancelar_url }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Excluir</button>
+    </form>
+</div>
+{% endblock %}
