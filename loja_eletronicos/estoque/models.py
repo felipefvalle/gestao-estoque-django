@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 
@@ -194,4 +195,55 @@ class Produto(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(estoque__gte=0), name='produto_estoque_nao_negativo'),
             models.CheckConstraint(condition=models.Q(preco__gte=0), name='produto_preco_nao_negativo'),
+        ]
+
+##
+# Movimentação de estoque (histórico imutável)
+##
+class Movimentacao(models.Model):
+    ENTRADA = 'ENTRADA'
+    SAIDA = 'SAIDA'
+    AJUSTE = 'AJUSTE'
+    TIPOS = [
+        (ENTRADA, 'Entrada'),
+        (SAIDA, 'Saída'),
+        (AJUSTE, 'Ajuste de inventário'),
+    ]
+
+    produto = models.ForeignKey(
+        Produto, on_delete=models.PROTECT, related_name='movimentacoes', verbose_name="Produto",
+    )
+    tipo = models.CharField(max_length=10, choices=TIPOS, verbose_name="Tipo")
+    quantidade = models.PositiveIntegerField(
+        verbose_name="Quantidade",
+        help_text="Quantidade movimentada (sempre positiva; o tipo define o sentido)",
+    )
+    saldo_anterior = models.PositiveIntegerField(verbose_name="Saldo anterior")
+    saldo_posterior = models.PositiveIntegerField(verbose_name="Saldo posterior")
+    fornecedor = models.ForeignKey(
+        Fornecedor, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='movimentacoes', verbose_name="Fornecedor",
+    )
+    motivo = models.CharField(max_length=255, blank=True, verbose_name="Motivo / observação")
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='movimentacoes_estoque', verbose_name="Usuário",
+    )
+    data = models.DateTimeField(auto_now_add=True, verbose_name="Data")
+
+    @property
+    def variacao(self):
+        """Diferença com sinal: positiva para acréscimo, negativa para baixa."""
+        return self.saldo_posterior - self.saldo_anterior
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} de {self.quantidade} - {self.produto.nome}"
+
+    class Meta:
+        verbose_name = "Movimentação"
+        verbose_name_plural = "Movimentações"
+        ordering = ['-data', '-id']
+        indexes = [models.Index(fields=['produto', '-data'])]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantidade__gt=0), name='movimentacao_quantidade_positiva'),
         ]

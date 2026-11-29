@@ -84,6 +84,16 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # IMMEDIATE: cada transação reserva a escrita logo no início, então
+            # duas movimentações simultâneas são executadas uma após a outra
+            # (o SQLite não suporta SELECT ... FOR UPDATE).
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+        },
+        # Banco de testes em arquivo (e não em memória) para permitir o teste
+        # de concorrência com várias conexões simultâneas.
+        'TEST': {'NAME': BASE_DIR / 'test_db.sqlite3'},
     }
 }
 
