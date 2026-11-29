@@ -1,9 +1,9 @@
 from django.contrib import admin
 
-from .models import Categoria, Protuto_Tag, Produto
+from .models import Categoria, Tag, Produto
 
 admin.site.register(Categoria)
 
-admin.site.register(Protuto_Tag)
+admin.site.register(Tag)
 
 admin.site.register(Produto)

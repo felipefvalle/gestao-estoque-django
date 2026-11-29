@@ -170,7 +170,7 @@
                             </a>
                         </li>
                         {% endif %}
-                        {% if perms.estoque.view_protuto_tag %}
+                        {% if perms.estoque.view_tag %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'tags-list' %}active{% endif %}" href="{% url 'estoque:tags-list' %}">
                                 <i class="bi bi-tags-fill"></i> Tags

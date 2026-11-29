@@ -27,7 +27,7 @@ class Categoria(models.Model):
 ##
 # Tag
 ##
-class Protuto_Tag(models.Model):
+class Tag(models.Model):
     identificacao = models.CharField(max_length=100, 
         verbose_name="Identificacao", 
         help_text="Informe a identificação da tag",
@@ -110,7 +110,7 @@ class Produto(models.Model):
     )
     
     tag = models.ManyToManyField (
-        Protuto_Tag,
+        Tag,
         related_name="produtos"
     )
     

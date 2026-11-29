@@ -3,7 +3,7 @@ from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from .models import Produto, Protuto_Tag, Categoria
+from .models import Produto, Tag, Categoria
 
 
 # ======================
@@ -147,8 +147,8 @@ class CategoriaDeleteView(PermissionRequiredMixin, DeleteView):
 # TAGS
 # ======================
 class TagListView(PermissionRequiredMixin, ListView):
-    permission_required = 'estoque.view_protuto_tag'
-    model = Protuto_Tag
+    permission_required = 'estoque.view_tag'
+    model = Tag
     template_name = 'estoque/tag_list.html'
     context_object_name = 'tags'
     ordering = ['identificacao']
@@ -156,8 +156,8 @@ class TagListView(PermissionRequiredMixin, ListView):
 
 
 class TagDetailView(PermissionRequiredMixin, DetailView):
-    permission_required = 'estoque.view_protuto_tag'
-    model = Protuto_Tag
+    permission_required = 'estoque.view_tag'
+    model = Tag
     template_name = 'estoque/tag_detail.html'
     context_object_name = 'tag'
 
@@ -168,11 +168,11 @@ class TagDetailView(PermissionRequiredMixin, DetailView):
 
 
 class TagCreateView(PermissionRequiredMixin, CreateView):
-    permission_required = 'estoque.add_protuto_tag'
+    permission_required = 'estoque.add_tag'
     """
     View responsável por cadastrar uma nova Tag de produto.
     """
-    model = Protuto_Tag
+    model = Tag
     template_name = 'estoque/tag_form.html'
     fields = ['identificacao', 'descricao']
     success_url = reverse_lazy('estoque:tags-list')  # redireciona para a lista após salvar
@@ -197,8 +197,8 @@ class TagCreateView(PermissionRequiredMixin, CreateView):
         return response
 
 class TagUpdateView(PermissionRequiredMixin, UpdateView):
-    permission_required = 'estoque.change_protuto_tag'
-    model = Protuto_Tag
+    permission_required = 'estoque.change_tag'
+    model = Tag
     template_name = 'estoque/tag_form.html'
     fields = ['identificacao', 'descricao']
     context_object_name = 'tag'
@@ -211,8 +211,8 @@ class TagUpdateView(PermissionRequiredMixin, UpdateView):
 
 
 class TagDeleteView(PermissionRequiredMixin, DeleteView):
-    permission_required = 'estoque.delete_protuto_tag'
-    model = Protuto_Tag
+    permission_required = 'estoque.delete_tag'
+    model = Tag
     template_name = 'estoque/tag_delete.html'
     context_object_name = 'tag'
     success_url = reverse_lazy('estoque:tags-list')
