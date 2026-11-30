@@ -4,11 +4,12 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Avg, Count, ProtectedError, Q, Sum
+from django.db.models import Avg, Count, F, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from .exportacao import resposta_csv
 from .forms import FornecedorForm, MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm
 from .models import Categoria, Fornecedor, Movimentacao, Produto, Tag
 from .services import registrar_movimentacao
@@ -22,6 +23,7 @@ def _resumo_produtos(produtos):
         'unidades': agregado['unidades'] or 0,
         'preco_medio': agregado['preco_medio'],
         'em_alerta': produtos.em_alerta().count(),
+        'valor_total': produtos.valor_total(),
     }
 
 
@@ -45,6 +47,7 @@ def index(request):
         context.update({
             'total_produtos': produtos.count(),
             'total_unidades': produtos.aggregate(total=Sum('estoque'))['total'] or 0,
+            'valor_estoque': produtos.valor_total(),
             'total_em_alerta': em_alerta.count(),
             'total_sem_estoque': produtos.filter(estoque=0).count(),
             'produtos_em_alerta': em_alerta.select_related('categoria').order_by('estoque', 'nome')[:8],
@@ -61,7 +64,7 @@ class ProdutoFiltroMixin:
     """Busca (nome, SKU, código de barras), filtro por categoria e por alerta de estoque."""
 
     def get_queryset(self):
-        qs = Produto.objects.select_related('categoria').order_by('nome')
+        qs = Produto.objects.select_related('categoria', 'fornecedor').order_by('nome')
         self.busca = self.request.GET.get('q', '').strip()
         self.categoria_id = _id_do_get(self.request, 'categoria')
         self.so_alerta = self.request.GET.get('alerta') == '1'
@@ -103,6 +106,22 @@ class ProdutoTabelaListView(PermissionRequiredMixin, ProdutoFiltroMixin, ListVie
     template_name = 'estoque/produto_tabela_list.html'
     context_object_name = 'produtos'
     paginate_by = 20
+
+
+class ProdutoExportarCsvView(PermissionRequiredMixin, ProdutoFiltroMixin, ListView):
+    """Baixa a lista de produtos em CSV, com os mesmos filtros da tela."""
+    permission_required = 'estoque.view_produto'
+
+    def get(self, request, *args, **kwargs):
+        produtos = self.get_queryset().prefetch_related('tag')
+        return resposta_csv(
+            'produtos',
+            ['SKU', 'Código de barras', 'Nome', 'Categoria', 'Fornecedor principal', 'Tags', 'Preço',
+             'Saldo', 'Estoque mínimo', 'Em alerta', 'Valor em estoque', 'Disponível', 'Atualizado em'],
+            ([p.sku, p.codigo_barras, p.nome, p.categoria, p.fornecedor,
+              ', '.join(t.identificacao for t in p.tag.all()), p.preco, p.estoque, p.estoque_minimo,
+              p.em_alerta, p.valor_em_estoque, p.disponivel, p.data_atualizacao] for p in produtos),
+        )
 
 
 class ProdutoDetailView(PermissionRequiredMixin, DetailView):
@@ -365,6 +384,20 @@ class MovimentacaoListView(PermissionRequiredMixin, ListView):
         return context
 
 
+class MovimentacaoExportarCsvView(MovimentacaoListView):
+    """Baixa o histórico em CSV, com os mesmos filtros da tela (sem paginação)."""
+
+    def get(self, request, *args, **kwargs):
+        return resposta_csv(
+            'movimentacoes',
+            ['Data', 'SKU', 'Produto', 'Tipo', 'Quantidade', 'Saldo anterior', 'Saldo posterior',
+             'Variação', 'Fornecedor', 'Usuário', 'Motivo'],
+            ([m.data, m.produto.sku, m.produto.nome, m.get_tipo_display(), m.quantidade, m.saldo_anterior,
+              m.saldo_posterior, m.variacao, m.fornecedor, m.usuario, m.motivo]
+             for m in self.get_queryset().iterator()),
+        )
+
+
 class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
     """Registra entrada, saída ou ajuste. O saldo é alterado pelo serviço, nunca direto."""
     permission_required = 'estoque.add_movimentacao'
@@ -375,11 +408,15 @@ class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
     def get_initial(self):
         initial = super().get_initial()
         produto_id = _id_do_get(self.request, 'produto')
-        if produto_id:
-            initial['produto'] = get_object_or_404(Produto, pk=produto_id)
+        produto = get_object_or_404(Produto, pk=produto_id) if produto_id else None
+        if produto:
+            initial['produto'] = produto
         tipo = self.request.GET.get('tipo')
         if tipo in dict(Movimentacao.TIPOS):
             initial['tipo'] = tipo
+        # Entrada de um produto com fornecedor principal ativo: já vem selecionado.
+        if tipo == Movimentacao.ENTRADA and produto and produto.fornecedor and produto.fornecedor.ativo:
+            initial['fornecedor'] = produto.fornecedor
         return initial
 
     def form_valid(self, form):
@@ -398,6 +435,43 @@ class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
             f'passou de {mov.saldo_anterior} para {mov.saldo_posterior} un.',
         )
         return redirect('estoque:produto_detail', pk=mov.produto_id)
+
+
+# ======================
+# REPOSIÇÃO
+# ======================
+class ReposicaoView(PermissionRequiredMixin, ListView):
+    """Produtos disponíveis em alerta, agrupados por fornecedor, com a quantidade sugerida."""
+    permission_required = 'estoque.view_produto'
+    template_name = 'estoque/reposicao.html'
+    context_object_name = 'produtos'
+
+    def get_queryset(self):
+        return (
+            Produto.objects.em_alerta().filter(disponivel=True)
+            .select_related('fornecedor', 'categoria')
+            .order_by(F('fornecedor__nome').asc(nulls_last=True), 'estoque', 'nome')
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        produtos = context['produtos']
+        context['total_unidades_sugeridas'] = sum(p.sugestao_reposicao for p in produtos)
+        context['total_sem_estoque'] = sum(1 for p in produtos if p.estoque == 0)
+        context['indisponiveis_em_alerta'] = Produto.objects.em_alerta().filter(disponivel=False).count()
+        return context
+
+
+class ReposicaoExportarCsvView(ReposicaoView):
+    def get(self, request, *args, **kwargs):
+        return resposta_csv(
+            'reposicao',
+            ['Fornecedor', 'Telefone', 'E-mail', 'SKU', 'Código de barras', 'Produto', 'Saldo',
+             'Estoque mínimo', 'Quantidade sugerida'],
+            ([p.fornecedor or 'Sem fornecedor', p.fornecedor.telefone if p.fornecedor else '',
+              p.fornecedor.email if p.fornecedor else '', p.sku, p.codigo_barras, p.nome, p.estoque,
+              p.estoque_minimo, p.sugestao_reposicao] for p in self.get_queryset()),
+        )
 
 
 # ======================
@@ -433,6 +507,8 @@ class FornecedorDetailView(PermissionRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['movimentacoes'] = self.object.movimentacoes.select_related('produto', 'usuario')[:20]
+        if self.request.user.has_perm('estoque.view_produto'):
+            context['produtos'] = self.object.produtos.order_by('nome')
         return context
 
 

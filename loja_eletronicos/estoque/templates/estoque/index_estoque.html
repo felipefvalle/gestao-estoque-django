@@ -398,25 +398,31 @@ body {
 {% if total_produtos is not None %}
 <!-- Indicadores -->
 <section class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Produtos cadastrados</div>
             <div class="indicador-valor">{{ total_produtos }}</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Unidades em estoque</div>
             <div class="indicador-valor">{{ total_unidades }}</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
-        <a href="{% url 'estoque:produto_tabela_list' %}?alerta=1" class="painel indicador indicador-link h-100 mb-0 {% if total_em_alerta %}indicador-alerta{% endif %}">
+    <div class="col-12 col-lg">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo"><i class="bi bi-cash-stack"></i> Valor em estoque</div>
+            <div class="indicador-valor">R$ {{ valor_estoque|floatformat:"2g" }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <a href="{% url 'estoque:reposicao' %}" class="painel indicador indicador-link h-100 mb-0 {% if total_em_alerta %}indicador-alerta{% endif %}">
             <div class="indicador-rotulo"><i class="bi bi-exclamation-triangle"></i> Abaixo do mínimo</div>
             <div class="indicador-valor">{{ total_em_alerta }}</div>
         </a>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0 {% if total_sem_estoque %}indicador-perigo{% endif %}">
             <div class="indicador-rotulo"><i class="bi bi-x-octagon"></i> Sem estoque</div>
             <div class="indicador-valor">{{ total_sem_estoque }}</div>
@@ -441,8 +447,8 @@ body {
                 </li>
                 {% endfor %}
             </ul>
-            {% if total_em_alerta > produtos_em_alerta|length %}
-            <a href="{% url 'estoque:produto_tabela_list' %}?alerta=1" class="small">Ver todos ({{ total_em_alerta }})</a>
+            {% if total_em_alerta %}
+            <a href="{% url 'estoque:reposicao' %}" class="small">Abrir página de reposição</a>
             {% endif %}
             {% else %}
             <p class="texto-suave mb-0"><i class="bi bi-check-circle text-success me-1"></i>Nenhum produto abaixo do estoque mínimo.</p>

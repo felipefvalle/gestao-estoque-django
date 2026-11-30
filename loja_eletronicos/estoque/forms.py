@@ -1,10 +1,11 @@
 from django import forms
+from django.db.models import Q
 
 from .models import Fornecedor, Movimentacao, Produto
 
 CAMPOS_PRODUTO = [
     'sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo',
-    'disponivel', 'imagem', 'categoria', 'tag',
+    'disponivel', 'imagem', 'categoria', 'fornecedor', 'tag',
 ]
 
 
@@ -14,6 +15,14 @@ class ProdutoForm(forms.ModelForm):
     class Meta:
         model = Produto
         fields = CAMPOS_PRODUTO
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Só fornecedores ativos, mas sem perder o atual caso ele tenha sido desativado.
+        ativos = Q(ativo=True)
+        if self.instance.fornecedor_id:
+            ativos |= Q(pk=self.instance.fornecedor_id)
+        self.fields['fornecedor'].queryset = Fornecedor.objects.filter(ativos)
 
     def clean_sku(self):
         return self.cleaned_data['sku'].strip().upper()

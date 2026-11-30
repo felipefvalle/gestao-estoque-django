@@ -10,7 +10,7 @@ somente_digitos = RegexValidator(r'^\d+$', 'Use apenas números.')
 ##
 class Categoria(models.Model):
     identificacao = models.CharField(max_length=100, 
-        verbose_name="Identificacao", 
+        verbose_name="Identificação", 
         help_text="Informe a identificação da categoria",
         unique=True,
     )
@@ -33,13 +33,13 @@ class Categoria(models.Model):
 ##
 class Tag(models.Model):
     identificacao = models.CharField(max_length=100, 
-        verbose_name="Identificacao", 
+        verbose_name="Identificação", 
         help_text="Informe a identificação da tag",
         unique=True)
     
     descricao = models.TextField (
         verbose_name="Descrição",
-        help_text="Informe a descrição da categoria",
+        help_text="Informe a descrição da tag",
         default="N/A",
     )
     
@@ -87,6 +87,13 @@ class ProdutoQuerySet(models.QuerySet):
     def em_alerta(self):
         """Produtos com saldo menor ou igual ao estoque mínimo (precisam de reposição)."""
         return self.filter(estoque__lte=models.F('estoque_minimo'))
+
+    def valor_total(self):
+        """Soma de saldo × preço de venda, calculada no banco."""
+        total = self.aggregate(
+            total=models.Sum(models.F('estoque') * models.F('preco'), output_field=models.DecimalField())
+        )['total']
+        return total or 0
 
 
 class Produto(models.Model):
@@ -145,7 +152,7 @@ class Produto(models.Model):
 
     disponivel = models.BooleanField(        
         default=True, 
-        verbose_name="Produto Disponivel",
+        verbose_name="Produto disponível",
         help_text="Indica se o produto está disponível para venda"
     )
     
@@ -153,6 +160,7 @@ class Produto(models.Model):
         upload_to='produtos/', 
         blank=True, 
         null=True, 
+        verbose_name="Imagem",
         help_text="Imagem de exibição do produto"
     )
 
@@ -168,13 +176,23 @@ class Produto(models.Model):
     )
    
 
-    # Aqui está a relação! Cada produto pertence a uma categoria. (Aula 11.02.02)
     categoria = models.ForeignKey(
         Categoria,
         on_delete=models.SET_NULL,
-        null=True,  # <-- Permite que o valor no banco de dados seja NULO
-        blank=True, # <-- Permite que o campo no admin/formulários fique em branco 
-        related_name="produtos"
+        null=True,
+        blank=True,
+        related_name="produtos",
+        verbose_name="Categoria",
+    )
+
+    fornecedor = models.ForeignKey(
+        Fornecedor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="produtos",
+        verbose_name="Fornecedor principal",
+        help_text="Sugerido nas entradas e usado na página de reposição",
     )
     
     tag = models.ManyToManyField(
@@ -192,6 +210,16 @@ class Produto(models.Model):
     def em_alerta(self):
         """True quando o saldo atingiu (ou ficou abaixo de) o estoque mínimo."""
         return self.estoque <= self.estoque_minimo
+
+    @property
+    def valor_em_estoque(self):
+        """Saldo × preço de venda."""
+        return self.estoque * self.preco
+
+    @property
+    def sugestao_reposicao(self):
+        """Quantidade para voltar ao dobro do estoque mínimo (pelo menos 1 unidade)."""
+        return max(2 * self.estoque_minimo - self.estoque, 1)
 
     def __str__(self):
         return f"{self.nome} ({self.sku})"

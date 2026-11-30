@@ -17,9 +17,17 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
     nem apagado, e produtos com histórico não podem ser excluídos;
   - **alteração atômica e segura contra concorrência**: transação + bloqueio da
     linha do produto (veja [Regras de estoque](#regras-de-estoque)).
-- **Alerta de estoque mínimo**: o painel inicial mostra indicadores, a lista de
-  reposição e as últimas movimentações; cards e tabela destacam produtos em alerta.
-- **Fornecedores** (CNPJ opcional), vinculados às entradas.
+- **Alerta de estoque mínimo**: o painel inicial mostra indicadores (incluindo o
+  valor total em estoque), os produtos em alerta e as últimas movimentações; cards e
+  tabela destacam produtos em alerta.
+- **Reposição**: página com os produtos disponíveis em alerta, agrupados pelo
+  fornecedor principal, com a quantidade sugerida (o que falta para chegar ao dobro
+  do estoque mínimo). Pode ser exportada como pedido em CSV.
+- **Fornecedores** (CNPJ opcional): cada produto pode ter um fornecedor principal,
+  que já vem selecionado ao registrar uma entrada.
+- **Exportação em CSV** da lista de produtos, do histórico de movimentações e da
+  reposição, respeitando os filtros da tela. O arquivo usa `;` e vírgula decimal,
+  e abre direto no Excel em português.
 - **Categorias** e **tags** para organizar os produtos.
 - **Controle de acesso**: login obrigatório e permissões por tela. Usuários
   recém-cadastrados não têm acesso até um administrador liberar.
@@ -41,6 +49,7 @@ projeto.final/
     ├── estoque/               ← app principal
     │   ├── models.py          ← Categoria, Tag, Fornecedor, Produto, Movimentacao
     │   ├── services.py        ← registrar_movimentacao(): única forma de alterar saldo
+    │   ├── exportacao.py      ← geração dos arquivos CSV
     │   ├── forms.py
     │   ├── views.py / urls.py
     │   ├── templates/estoque/ ← telas (_card_produto.html, _paginacao.html etc. são parciais)

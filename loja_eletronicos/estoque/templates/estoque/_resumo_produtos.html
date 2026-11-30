@@ -1,25 +1,31 @@
 {% load humanize %}
 {# Indicadores de um grupo de produtos (categoria ou tag). Parâmetro: resumo (dict da view) #}
 <section class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Produtos</div>
             <div class="indicador-valor">{{ resumo.total }}</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Unidades em estoque</div>
             <div class="indicador-valor">{{ resumo.unidades|intcomma }}</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-12 col-lg">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo">Valor em estoque</div>
+            <div class="indicador-valor">R$ {{ resumo.valor_total|floatformat:"2g" }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0 {% if resumo.em_alerta %}indicador-alerta{% endif %}">
             <div class="indicador-rotulo">Em alerta de reposição</div>
             <div class="indicador-valor">{{ resumo.em_alerta }}</div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg">
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Preço médio</div>
             <div class="indicador-valor">{% if resumo.preco_medio is not None %}R$ {{ resumo.preco_medio|floatformat:"2g" }}{% else %}—{% endif %}</div>

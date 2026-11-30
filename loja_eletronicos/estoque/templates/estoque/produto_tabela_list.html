@@ -9,11 +9,16 @@
         <h1><i class="bi bi-list-ul me-2"></i>Produtos</h1>
         <p>Visão em lista do estoque. Prefere cards? <a href="{% url 'estoque:produto_list' %}{% if querystring %}?{{ querystring }}{% endif %}">Ver em cards</a>.</p>
     </div>
-    {% if perms.estoque.add_produto %}
-    <a href="{% url 'estoque:produto_create' %}" class="btn btn-primario btn-lg">
-        <i class="bi bi-plus-circle me-1"></i>Adicionar produto
-    </a>
-    {% endif %}
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'estoque:produto_exportar_csv' %}{% if querystring %}?{{ querystring }}{% endif %}" class="btn btn-outline-light btn-lg">
+            <i class="bi bi-filetype-csv me-1"></i>Exportar CSV
+        </a>
+        {% if perms.estoque.add_produto %}
+        <a href="{% url 'estoque:produto_create' %}" class="btn btn-primario btn-lg">
+            <i class="bi bi-plus-circle me-1"></i>Adicionar produto
+        </a>
+        {% endif %}
+    </div>
 </header>
 
 {% include 'estoque/_filtro_produtos.html' %}

@@ -75,6 +75,18 @@
                         <dd>{{ produto.categoria.identificacao|default:"N/A" }}</dd>
                     </div>
                     <div class="col-md-6">
+                        <dt>Fornecedor principal</dt>
+                        <dd>
+                            {% if produto.fornecedor %}
+                                {% if perms.estoque.view_fornecedor %}<a href="{% url 'estoque:fornecedor_detail' produto.fornecedor.pk %}" class="link-light">{{ produto.fornecedor.nome }}</a>{% else %}{{ produto.fornecedor.nome }}{% endif %}
+                            {% else %}—{% endif %}
+                        </dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Valor em estoque</dt>
+                        <dd>R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</dd>
+                    </div>
+                    <div class="col-md-6">
                         <dt>Cadastrado em</dt>
                         <dd>{{ produto.data_criacao|date:"d/m/Y H:i" }}</dd>
                     </div>

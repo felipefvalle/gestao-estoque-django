@@ -47,6 +47,7 @@ class Command(BaseCommand):
             produto, criado = Produto.objects.get_or_create(sku=sku, defaults={
                 'nome': nome,
                 'categoria': Categoria.objects.get_or_create(identificacao=categoria)[0],
+                'fornecedor': fornecedor,
                 'preco': Decimal(preco),
                 'imagem': imagem or None,
                 'estoque_minimo': minimo,

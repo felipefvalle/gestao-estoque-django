@@ -51,6 +51,11 @@
                                 <i class="bi bi-box-seam"></i> Produtos
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'reposicao' %}active{% endif %}" href="{% url 'estoque:reposicao' %}">
+                                <i class="bi bi-cart-plus"></i> Reposição
+                            </a>
+                        </li>
                         {% endif %}
                         {% if perms.estoque.view_categoria %}
                         <li class="nav-item">

@@ -16,6 +16,9 @@ urlpatterns = [
     ##
     path('produtos/', views.ProdutoListView.as_view(), name='produto_list'),
     path('produtos/listar/', views.ProdutoTabelaListView.as_view(), name='produto_tabela_list'),
+    path('produtos/exportar/', views.ProdutoExportarCsvView.as_view(), name='produto_exportar_csv'),
+    path('reposicao/', views.ReposicaoView.as_view(), name='reposicao'),
+    path('reposicao/exportar/', views.ReposicaoExportarCsvView.as_view(), name='reposicao_exportar_csv'),
     path('produtos/<int:pk>/', views.ProdutoDetailView.as_view(), name='produto_detail'),
     path('produtos/novo/', views.ProdutoCreateView.as_view(), name='produto_create'),
     path('produtos/<int:pk>/editar/', views.ProdutoUpdateView.as_view(), name='produto_update'),
@@ -40,6 +43,7 @@ urlpatterns = [
 
     # Movimentações
     path('movimentacoes/', views.MovimentacaoListView.as_view(), name='movimentacao_list'),
+    path('movimentacoes/exportar/', views.MovimentacaoExportarCsvView.as_view(), name='movimentacao_exportar_csv'),
     path('movimentacoes/nova/', views.MovimentacaoCreateView.as_view(), name='movimentacao_create'),
 
 ]

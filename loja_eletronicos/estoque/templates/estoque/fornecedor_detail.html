@@ -30,6 +30,33 @@
     </dl>
 </div>
 
+{% if produtos is not None %}
+<section class="painel p-0 overflow-hidden">
+    <h2 class="h5 p-3 mb-0"><i class="bi bi-box-seam me-2"></i>Produtos fornecidos ({{ produtos|length }})</h2>
+    {% if produtos %}
+    <div class="table-responsive">
+        <table class="table tabela-escura align-middle">
+            <thead><tr><th>SKU</th><th>Produto</th><th class="text-end">Saldo</th><th class="text-end">Mínimo</th></tr></thead>
+            <tbody>
+            {% for produto in produtos %}
+                <tr>
+                    <td class="texto-suave">{{ produto.sku }}</td>
+                    <td><a href="{% url 'estoque:produto_detail' produto.pk %}" class="link-light">{{ produto.nome }}</a></td>
+                    <td class="text-end">
+                        <span class="selo {% if produto.estoque == 0 %}selo-zerado{% elif produto.em_alerta %}selo-alerta{% else %}selo-ok{% endif %}">{{ produto.estoque }}</span>
+                    </td>
+                    <td class="text-end texto-suave">{{ produto.estoque_minimo }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="texto-suave px-3 pb-3 mb-0">Nenhum produto tem este fornecedor como principal.</p>
+    {% endif %}
+</section>
+{% endif %}
+
 {% if perms.estoque.view_movimentacao %}
 <section class="painel p-0 overflow-hidden">
     <h2 class="h5 p-3 mb-0"><i class="bi bi-box-arrow-in-down me-2"></i>Últimas entradas deste fornecedor</h2>

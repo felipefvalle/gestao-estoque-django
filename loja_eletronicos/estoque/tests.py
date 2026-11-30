@@ -365,3 +365,125 @@ class DetalheProdutoTests(TestCase):
         self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
         self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
         self.assertContains(response, 'Movimentar estoque')
+
+
+class FornecedorPrincipalTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        self.fornecedor = Fornecedor.objects.create(nome='Distribuidora Alfa')
+        self.produto = Produto.objects.create(sku='FP-001', nome='Monitor', fornecedor=self.fornecedor)
+
+    def test_entrada_ja_vem_com_o_fornecedor_do_produto(self):
+        url = reverse('estoque:movimentacao_create') + f'?produto={self.produto.pk}&tipo=ENTRADA'
+        response = self.client.get(url)
+        self.assertEqual(response.context['form'].initial['fornecedor'], self.fornecedor)
+
+    def test_saida_nao_sugere_fornecedor(self):
+        url = reverse('estoque:movimentacao_create') + f'?produto={self.produto.pk}&tipo=SAIDA'
+        response = self.client.get(url)
+        self.assertNotIn('fornecedor', response.context['form'].initial)
+
+    def test_fornecedor_inativo_nao_e_sugerido_mas_continua_no_produto(self):
+        self.fornecedor.ativo = False
+        self.fornecedor.save()
+        url = reverse('estoque:movimentacao_create') + f'?produto={self.produto.pk}&tipo=ENTRADA'
+        self.assertNotIn('fornecedor', self.client.get(url).context['form'].initial)
+        # Na edição do produto, o fornecedor inativo atual continua selecionável; outros inativos não.
+        Fornecedor.objects.create(nome='Inativo Beta', ativo=False)
+        form = self.client.get(reverse('estoque:produto_update', args=[self.produto.pk])).context['form']
+        self.assertEqual(list(form.fields['fornecedor'].queryset), [self.fornecedor])
+
+    def test_detalhes_mostram_o_vinculo(self):
+        response = self.client.get(reverse('estoque:produto_detail', args=[self.produto.pk]))
+        self.assertContains(response, 'Distribuidora Alfa')
+        response = self.client.get(reverse('estoque:fornecedor_detail', args=[self.fornecedor.pk]))
+        self.assertContains(response, 'Produtos fornecidos (1)')
+        self.assertContains(response, 'Monitor')
+
+
+class ValorEmEstoqueTests(LoggedInTestCase):
+    def test_valor_total_e_exibido_no_painel(self):
+        a = Produto.objects.create(sku='VE-1', nome='A', preco=Decimal('10.50'))
+        b = Produto.objects.create(sku='VE-2', nome='B', preco=Decimal('100'))
+        Produto.objects.filter(pk=a.pk).update(estoque=4)   # 42,00
+        Produto.objects.filter(pk=b.pk).update(estoque=3)   # 300,00
+        self.assertEqual(Produto.objects.valor_total(), Decimal('342.00'))
+        response = self.client.get(reverse('estoque:index'))
+        self.assertContains(response, 'R$ 342,00')
+
+    def test_valor_total_sem_produtos_e_zero(self):
+        self.assertEqual(Produto.objects.valor_total(), 0)
+
+
+class ReposicaoTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        self.alfa = Fornecedor.objects.create(nome='Alfa', telefone='(11) 1111-1111')
+        self.zerado = Produto.objects.create(sku='R-1', nome='Zerado', estoque_minimo=5, fornecedor=self.alfa)
+        self.baixo = Produto.objects.create(sku='R-2', nome='Baixo', estoque_minimo=5)
+        Produto.objects.filter(pk=self.baixo.pk).update(estoque=3)
+        self.ok = Produto.objects.create(sku='R-3', nome='Folgado', estoque_minimo=1)
+        Produto.objects.filter(pk=self.ok.pk).update(estoque=10)
+        self.inativo = Produto.objects.create(sku='R-4', nome='Descontinuado', estoque_minimo=2, disponivel=False)
+
+    def test_sugestao_leva_ao_dobro_do_minimo(self):
+        self.baixo.refresh_from_db()
+        self.assertEqual(self.zerado.sugestao_reposicao, 10)
+        self.assertEqual(self.baixo.sugestao_reposicao, 7)
+        # Mínimo zero e saldo zero ainda está em alerta: sugere ao menos 1.
+        self.assertEqual(Produto(estoque=0, estoque_minimo=0).sugestao_reposicao, 1)
+
+    def test_lista_apenas_disponiveis_em_alerta_agrupados(self):
+        response = self.client.get(reverse('estoque:reposicao'))
+        # Alfa primeiro; produtos sem fornecedor ficam no fim.
+        self.assertEqual([p.sku for p in response.context['produtos']], ['R-1', 'R-2'])
+        self.assertEqual(response.context['total_unidades_sugeridas'], 17)
+        self.assertContains(response, 'Sem fornecedor principal')
+        self.assertNotContains(response, 'Folgado')
+        self.assertNotContains(response, 'Descontinuado')
+        self.assertContains(response, '1 produto(s) marcado(s) como indisponível(is)')
+
+    def test_csv_da_reposicao(self):
+        response = self.client.get(reverse('estoque:reposicao_exportar_csv'))
+        linhas = response.content.decode('utf-8-sig').splitlines()
+        self.assertEqual(linhas[1], 'Alfa;(11) 1111-1111;;R-1;;Zerado;0;5;10')
+        self.assertEqual(linhas[2], 'Sem fornecedor;;;R-2;;Baixo;3;5;7')
+
+
+class ExportarCsvTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        self.mouse = Produto.objects.create(sku='CSV-1', nome='Mouse', preco=Decimal('89.90'))
+        Produto.objects.create(sku='CSV-2', nome='=HYPERLINK("http://exemplo")', preco=Decimal('1'))
+
+    def _linhas(self, response):
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn('attachment;', response['Content-Disposition'])
+        self.assertTrue(response.content.startswith('﻿'.encode('utf-8')))
+        return response.content.decode('utf-8-sig').splitlines()
+
+    def test_produtos_respeitam_o_filtro_e_usam_virgula_decimal(self):
+        linhas = self._linhas(self.client.get(reverse('estoque:produto_exportar_csv') + '?q=mouse'))
+        self.assertEqual(len(linhas), 2)
+        self.assertIn('CSV-1;;Mouse;;;;89,90;0;0;Sim;0,00;Sim;', linhas[1])
+
+    def test_texto_que_parece_formula_e_neutralizado(self):
+        import csv
+        linhas = self._linhas(self.client.get(reverse('estoque:produto_exportar_csv') + '?q=CSV-2'))
+        celulas = next(csv.reader([linhas[1]], delimiter=';'))
+        self.assertEqual(celulas[2], '\'=HYPERLINK("http://exemplo")')
+
+    def test_movimentacoes_respeitam_o_filtro_de_tipo(self):
+        from .models import Movimentacao
+        from .services import registrar_movimentacao
+        registrar_movimentacao(self.mouse, Movimentacao.ENTRADA, 10, usuario=self.user)
+        registrar_movimentacao(self.mouse, Movimentacao.SAIDA, 3, usuario=self.user, motivo='Venda')
+        linhas = self._linhas(self.client.get(reverse('estoque:movimentacao_exportar_csv') + '?tipo=SAIDA'))
+        self.assertEqual(len(linhas), 2)
+        self.assertTrue(linhas[1].endswith(';CSV-1;Mouse;Saída;3;10;7;-3;;admin;Venda'), linhas[1])
+
+    def test_exportar_exige_permissao(self):
+        self.client.force_login(User.objects.create_user('sem-acesso'))
+        self.assertEqual(self.client.get(reverse('estoque:produto_exportar_csv')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('estoque:movimentacao_exportar_csv')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('estoque:reposicao')).status_code, 403)
