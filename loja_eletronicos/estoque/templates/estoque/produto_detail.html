@@ -174,14 +174,56 @@ p, span, dd, dt, strong {
 }
 
 .btn-back {
-    background: var(--text-muted);
-    color: #000;
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--gray-light);
 }
 
 .btn-back:hover {
-    background: #ced4da;
+    color: var(--text-color);
+    border-color: var(--text-muted);
     transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(173, 181, 189, 0.3);
+}
+
+/* === GRUPOS DE AÇÕES === */
+.action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.action-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.action-group-label {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* Entrada, Saída e Ajuste com a mesma largura */
+.action-row-movimentos .btn-custom {
+    flex: 1 1 0;
+    min-width: 8rem;
+    justify-content: center;
+}
+
+/* Voltar à esquerda, Editar à direita, separados por uma linha */
+.action-row-gestao {
+    justify-content: space-between;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--gray-light);
 }
 
 /* === ACESSIBILIDADE === */
@@ -294,28 +336,37 @@ p, span, dd, dt, strong {
             </section>
 
             <!-- Botões -->
-            <nav class="action-buttons">
+            <nav class="action-buttons" aria-label="Ações do produto">
                 {% if perms.estoque.add_movimentacao %}
-                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-custom">
-                    <i class="bi bi-box-arrow-in-down me-1"></i>Entrada
-                </a>
-                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-custom">
-                    <i class="bi bi-box-arrow-up me-1"></i>Saída
-                </a>
-                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-outline-info btn-custom">
-                    <i class="bi bi-clipboard-check me-1"></i>Ajuste
-                </a>
+                <div class="action-group">
+                    <span class="action-group-label">Movimentar estoque</span>
+                    <div class="action-row action-row-movimentos">
+                        <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-custom">
+                            <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Entrada
+                        </a>
+                        <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-custom">
+                            <i class="bi bi-box-arrow-up" aria-hidden="true"></i>Saída
+                        </a>
+                        <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-outline-info btn-custom">
+                            <i class="bi bi-clipboard-check" aria-hidden="true"></i>Ajuste
+                        </a>
+                    </div>
+                </div>
                 {% endif %}
-                <a href="{% url 'estoque:produto_update' produto.pk %}"
-                   class="btn btn-warning btn-custom btn-edit"
-                   aria-label="Editar produto {{ produto.nome }}">
-                    <i class="fas fa-edit me-1" aria-hidden="true"></i>Editar Produto
-                </a>
-                <a href="{% url 'estoque:produto_list' %}"
-                   class="btn btn-secondary btn-custom btn-back"
-                   aria-label="Voltar para lista de produtos">
-                    <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Voltar para Lista
-                </a>
+                <div class="action-row action-row-gestao">
+                    <a href="{% url 'estoque:produto_list' %}"
+                       class="btn btn-custom btn-back"
+                       aria-label="Voltar para lista de produtos">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>Voltar para a lista
+                    </a>
+                    {% if perms.estoque.change_produto %}
+                    <a href="{% url 'estoque:produto_update' produto.pk %}"
+                       class="btn btn-custom btn-edit"
+                       aria-label="Editar produto {{ produto.nome }}">
+                        <i class="fas fa-edit" aria-hidden="true"></i>Editar produto
+                    </a>
+                    {% endif %}
+                </div>
             </nav>
         </div>
     </article>
