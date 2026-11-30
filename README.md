@@ -53,12 +53,13 @@ projeto.final/
     │   ├── forms.py
     │   ├── views.py / urls.py
     │   ├── templates/estoque/ ← telas (_card_produto.html, _paginacao.html etc. são parciais)
-    │   ├── management/commands/popular_demo.py
+    │   ├── imagens.py / signals.py ← apaga fotos que ficam sem uso
+    │   ├── management/commands/ ← popular_demo, limpar_imagens
     │   ├── tests.py           ← testes de telas, permissões e models
     │   └── tests_movimentacao.py ← testes das regras de estoque (inclui concorrência)
     ├── templates/             ← login, cadastro e página 403
-    ├── static/                ← css/base.css, css/estoque.css, js/base.js
-    └── media/produtos/        ← imagens dos produtos
+    ├── static/                ← css/ (base, estoque, contas) e js/ (base, contas)
+    └── media/produtos/        ← imagens dos produtos (só as de demonstração vão para o git)
 ```
 
 ## Como instalar
@@ -91,6 +92,15 @@ python manage.py runserver
 ```
 
 Acesse <http://127.0.0.1:8000/> e entre com o superusuário.
+
+### Imagens dos produtos
+
+- Upload de até 5 MB por imagem.
+- Ao trocar a foto de um produto ou excluí-lo, o arquivo antigo é apagado
+  automaticamente, a menos que outro produto use o mesmo arquivo ou que seja
+  uma imagem de demonstração.
+- Para encontrar imagens antigas sem uso: `python manage.py limpar_imagens`
+  (só lista). Para apagar: `python manage.py limpar_imagens --apagar`.
 O admin do Django fica em <http://127.0.0.1:8000/site-admin/>.
 
 ### Liberando acesso para novos usuários

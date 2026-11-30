@@ -208,3 +208,7 @@ __marimo__/
 
 # Banco temporário dos testes
 test_db.sqlite3
+
+# Fotos enviadas pelo sistema. As imagens de demonstração (usadas pelo
+# popular_demo) já estão versionadas e continuam no repositório.
+loja_eletronicos/media/

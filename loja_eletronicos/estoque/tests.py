@@ -527,3 +527,94 @@ class ListasDeCategoriasETagsTests(TestCase):
         self.assertNotContains(response, '/editar/')
         self.assertNotContains(response, '/deletar/')
         self.assertNotContains(self.client.get(reverse('estoque:tag_list')), reverse('estoque:tag_create'))
+
+
+def _png(nome='foto.png', extra=0):
+    """PNG válido de 1x1; `extra` acrescenta bytes no fim para simular um arquivo grande."""
+    import io
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    buffer = io.BytesIO()
+    Image.new('RGB', (1, 1), 'orange').save(buffer, 'PNG')
+    return SimpleUploadedFile(nome, buffer.getvalue() + b'\0' * extra, content_type='image/png')
+
+
+class LimpezaDeImagensTests(LoggedInTestCase):
+    def setUp(self):
+        import shutil
+        import tempfile
+        from django.test import override_settings
+        super().setUp()
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=self.media)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def _existe(self, nome):
+        from django.core.files.storage import default_storage
+        return default_storage.exists(nome)
+
+    def test_trocar_a_foto_apaga_a_antiga(self):
+        produto = Produto.objects.create(sku='IMG-1', nome='Mouse', imagem=_png('antiga.png'))
+        antiga = produto.imagem.name
+        with self.captureOnCommitCallbacks(execute=True):
+            produto.imagem = _png('nova.png')
+            produto.save()
+        self.assertFalse(self._existe(antiga))
+        self.assertTrue(self._existe(produto.imagem.name))
+
+    def test_excluir_produto_apaga_a_foto(self):
+        produto = Produto.objects.create(sku='IMG-2', nome='Teclado', imagem=_png())
+        nome = produto.imagem.name
+        with self.captureOnCommitCallbacks(execute=True):
+            produto.delete()
+        self.assertFalse(self._existe(nome))
+
+    def test_foto_usada_por_outro_produto_nao_e_apagada(self):
+        a = Produto.objects.create(sku='IMG-3', nome='A', imagem=_png())
+        Produto.objects.create(sku='IMG-4', nome='B', imagem=a.imagem.name)
+        with self.captureOnCommitCallbacks(execute=True):
+            a.delete()
+        self.assertTrue(self._existe(a.imagem.name))
+
+    def test_imagem_de_demonstracao_nunca_e_apagada(self):
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        nome = default_storage.save('produtos/asus.jpg', ContentFile(b'demo'))
+        produto = Produto.objects.create(sku='IMG-5', nome='Notebook', imagem=nome)
+        with self.captureOnCommitCallbacks(execute=True):
+            produto.delete()
+        self.assertTrue(self._existe('produtos/asus.jpg'))
+
+    def test_salvar_sem_trocar_a_foto_nao_apaga_nada(self):
+        produto = Produto.objects.create(sku='IMG-6', nome='Fone', imagem=_png())
+        with self.captureOnCommitCallbacks(execute=True):
+            produto.nome = 'Fone Bluetooth'
+            produto.save()
+        self.assertTrue(self._existe(produto.imagem.name))
+
+    def test_imagem_acima_do_limite_e_recusada(self):
+        from .imagens import TAMANHO_MAXIMO_MB
+        response = self.client.post(reverse('estoque:produto_create'), {
+            'sku': 'IMG-7', 'nome': 'Câmera', 'descricao': 'x', 'preco': '10', 'estoque_minimo': '0',
+            'imagem': _png(extra=TAMANHO_MAXIMO_MB * 1024 * 1024),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'no máximo {TAMANHO_MAXIMO_MB} MB')
+        self.assertFalse(Produto.objects.filter(sku='IMG-7').exists())
+
+    def test_comando_lista_e_apaga_imagens_sem_uso(self):
+        from io import StringIO
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        from django.core.management import call_command
+        Produto.objects.create(sku='IMG-8', nome='Usada', imagem=_png('usada.png'))
+        orfa = default_storage.save('produtos/orfa.png', ContentFile(b'x'))
+        saida = StringIO()
+        call_command('limpar_imagens', stdout=saida)
+        self.assertIn(orfa, saida.getvalue())
+        self.assertNotIn('usada', saida.getvalue())
+        self.assertTrue(self._existe(orfa))  # sem --apagar, só lista
+        call_command('limpar_imagens', '--apagar', stdout=StringIO())
+        self.assertFalse(self._existe(orfa))

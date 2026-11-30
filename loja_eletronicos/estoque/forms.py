@@ -1,6 +1,7 @@
 from django import forms
 from django.db.models import Q
 
+from .imagens import TAMANHO_MAXIMO_MB
 from .models import Fornecedor, Movimentacao, Produto
 
 CAMPOS_PRODUTO = [
@@ -26,6 +27,13 @@ class ProdutoForm(forms.ModelForm):
 
     def clean_sku(self):
         return self.cleaned_data['sku'].strip().upper()
+
+    def clean_imagem(self):
+        imagem = self.cleaned_data.get('imagem')
+        # Só arquivos recém-enviados têm content_type; a imagem que já estava salva passa direto.
+        if imagem and hasattr(imagem, 'content_type') and imagem.size > TAMANHO_MAXIMO_MB * 1024 * 1024:
+            raise forms.ValidationError(f'A imagem deve ter no máximo {TAMANHO_MAXIMO_MB} MB.')
+        return imagem
 
 
 class ProdutoCreateForm(ProdutoForm):

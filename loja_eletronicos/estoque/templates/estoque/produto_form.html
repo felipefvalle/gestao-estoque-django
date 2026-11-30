@@ -83,7 +83,9 @@
 
         <div class="mb-3">
             <label for="{{ form.imagem.id_for_label }}" class="form-label">Imagem do Produto</label>
-            {% render_field form.imagem class="form-control" %}
+            {% render_field form.imagem class="form-control" accept="image/*" %}
+            <div class="form-text">JPG, PNG ou WEBP, até 5 MB.</div>
+            {% for erro in form.imagem.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
         </div>
 
         <div class="form-check mb-4">
