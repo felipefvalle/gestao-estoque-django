@@ -309,6 +309,7 @@
 .produto-detalhe-info dt { color: var(--texto-suave); font-weight: 500; font-size: 0.85rem; }
 .produto-detalhe-info dd { color: #f1f1f1; margin-bottom: 0; }
 .produto-detalhe-preco { font-size: 2rem; font-weight: 700; color: var(--sucesso) !important; }
+.produto-detalhe-valor { font-size: 1.6rem; font-weight: 700; color: #fff !important; }
 
 .produto-detalhe-tags {
     margin-top: 1.5rem;
@@ -346,11 +347,11 @@
     font-weight: 600;
     border-radius: 8px;
 }
-/* Entrada, Saída e Ajuste com a mesma largura */
-.produto-acoes-movimentos .btn-acao { flex: 1 1 0; min-width: 8rem; justify-content: center; }
-/* Voltar à esquerda; Excluir e Editar à direita, abaixo de uma linha */
-.produto-acoes-gestao {
-    justify-content: space-between;
-    padding-top: 1.25rem;
+/* Botões de cada grupo com a mesma largura */
+.produto-acoes-iguais .btn-acao { flex: 1 1 0; min-width: 8rem; justify-content: center; }
+/* Voltar sozinho no fim, separado dos grupos por uma linha */
+.produto-acoes-voltar {
+    margin-top: 0.75rem;
+    padding-top: 1.5rem;
     border-top: 1px solid #333;
 }

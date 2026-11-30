@@ -84,7 +84,7 @@
                     </div>
                     <div class="col-md-6">
                         <dt>Valor em estoque</dt>
-                        <dd>R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</dd>
+                        <dd class="produto-detalhe-valor">R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</dd>
                     </div>
                     <div class="col-md-6">
                         <dt>Cadastrado em</dt>
@@ -114,7 +114,7 @@
                 {% if perms.estoque.add_movimentacao %}
                 <div class="produto-acoes-grupo">
                     <span class="produto-acoes-rotulo">Movimentar estoque</span>
-                    <div class="produto-acoes-linha produto-acoes-movimentos">
+                    <div class="produto-acoes-linha produto-acoes-iguais">
                         <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-acao">
                             <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Entrada
                         </a>
@@ -127,21 +127,10 @@
                     </div>
                 </div>
                 {% endif %}
-                <div class="produto-acoes-linha produto-acoes-gestao">
-                    <a href="{% url 'estoque:produto_list' %}"
-                       class="btn btn-secondary btn-acao"
-                       aria-label="Voltar para lista de produtos">
-                        <i class="fas fa-arrow-left" aria-hidden="true"></i>Voltar para a lista
-                    </a>
-                    {% if perms.estoque.change_produto or perms.estoque.delete_produto %}
-                    <div class="produto-acoes-linha">
-                        {% if perms.estoque.delete_produto %}
-                        <a href="{% url 'estoque:produto_delete' produto.pk %}"
-                           class="btn btn-outline-danger btn-acao"
-                           aria-label="Excluir produto {{ produto.nome }}">
-                            <i class="bi bi-trash" aria-hidden="true"></i>Excluir
-                        </a>
-                        {% endif %}
+                {% if perms.estoque.change_produto or perms.estoque.delete_produto %}
+                <div class="produto-acoes-grupo">
+                    <span class="produto-acoes-rotulo">Gerenciar produto</span>
+                    <div class="produto-acoes-linha produto-acoes-iguais">
                         {% if perms.estoque.change_produto %}
                         <a href="{% url 'estoque:produto_update' produto.pk %}"
                            class="btn btn-warning btn-acao"
@@ -149,8 +138,22 @@
                             <i class="fas fa-edit" aria-hidden="true"></i>Editar produto
                         </a>
                         {% endif %}
+                        {% if perms.estoque.delete_produto %}
+                        <a href="{% url 'estoque:produto_delete' produto.pk %}"
+                           class="btn btn-outline-danger btn-acao"
+                           aria-label="Excluir produto {{ produto.nome }}">
+                            <i class="bi bi-trash" aria-hidden="true"></i>Excluir
+                        </a>
+                        {% endif %}
                     </div>
-                    {% endif %}
+                </div>
+                {% endif %}
+                <div class="produto-acoes-voltar">
+                    <a href="{% url 'estoque:produto_list' %}"
+                       class="btn btn-secondary btn-acao"
+                       aria-label="Voltar para lista de produtos">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>Voltar para a lista
+                    </a>
                 </div>
             </nav>
         </div>
