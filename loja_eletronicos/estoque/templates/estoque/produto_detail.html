@@ -5,7 +5,27 @@
 
 {% block content %}
 <div class="container mt-4">
-    <article class="painel produto-detalhe row g-4 mx-0" itemscope itemtype="https://schema.org/Product">
+    <div class="produto-topo">
+        <a href="{% url 'estoque:produto_list' %}" class="btn-voltar-topo" aria-label="Voltar para lista de produtos">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>Voltar para a lista
+        </a>
+        {% if perms.estoque.change_produto or perms.estoque.delete_produto %}
+        <div class="produto-topo-acoes">
+            {% if perms.estoque.change_produto %}
+            <a href="{% url 'estoque:produto_update' produto.pk %}" class="btn btn-warning btn-topo" aria-label="Editar produto {{ produto.nome }}">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>Editar
+            </a>
+            {% endif %}
+            {% if perms.estoque.delete_produto %}
+            <a href="{% url 'estoque:produto_delete' produto.pk %}" class="btn btn-outline-danger btn-topo" aria-label="Excluir produto {{ produto.nome }}">
+                <i class="bi bi-trash" aria-hidden="true"></i>Excluir
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <article class="painel produto-detalhe row g-4 mx-0 mt-0" itemscope itemtype="https://schema.org/Product">
 
         <!-- Imagem do Produto -->
         <div class="col-lg-6">
@@ -109,47 +129,25 @@
                 </div>
             </section>
 
-            <!-- Botões -->
-            <nav class="produto-acoes" aria-label="Ações do produto">
-                {% if perms.estoque.add_movimentacao %}
-                <div class="produto-acoes-linha produto-acoes-iguais">
-                    <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-acao">
-                        <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Entrada
-                    </a>
-                    <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-acao">
-                        <i class="bi bi-box-arrow-up" aria-hidden="true"></i>Saída
-                    </a>
-                    <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-outline-info btn-acao">
-                        <i class="bi bi-clipboard-check" aria-hidden="true"></i>Ajuste
-                    </a>
-                </div>
-                {% endif %}
-                {% if perms.estoque.change_produto or perms.estoque.delete_produto %}
-                <div class="produto-acoes-linha produto-acoes-iguais">
-                    {% if perms.estoque.change_produto %}
-                    <a href="{% url 'estoque:produto_update' produto.pk %}"
-                       class="btn btn-warning btn-acao"
-                       aria-label="Editar produto {{ produto.nome }}">
-                        <i class="fas fa-edit" aria-hidden="true"></i>Editar produto
-                    </a>
-                    {% endif %}
-                    {% if perms.estoque.delete_produto %}
-                    <a href="{% url 'estoque:produto_delete' produto.pk %}"
-                       class="btn btn-outline-danger btn-acao"
-                       aria-label="Excluir produto {{ produto.nome }}">
-                        <i class="bi bi-trash" aria-hidden="true"></i>Excluir
-                    </a>
-                    {% endif %}
-                </div>
-                {% endif %}
-                <div class="produto-acoes-voltar">
-                    <a href="{% url 'estoque:produto_list' %}"
-                       class="btn btn-secondary btn-acao w-100 justify-content-center"
-                       aria-label="Voltar para lista de produtos">
-                        <i class="fas fa-arrow-left" aria-hidden="true"></i>Voltar para a lista
-                    </a>
-                </div>
+            {% if perms.estoque.add_movimentacao %}
+            <nav class="movimentos" aria-label="Movimentar estoque">
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="movimento movimento-entrada">
+                    <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
+                    <span class="movimento-nome">Entrada</span>
+                    <span class="movimento-dica">Recebeu mercadoria</span>
+                </a>
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="movimento movimento-saida">
+                    <i class="bi bi-box-arrow-up" aria-hidden="true"></i>
+                    <span class="movimento-nome">Saída</span>
+                    <span class="movimento-dica">Venda ou baixa</span>
+                </a>
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="movimento movimento-ajuste">
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                    <span class="movimento-nome">Ajuste</span>
+                    <span class="movimento-dica">Contagem de inventário</span>
+                </a>
             </nav>
+            {% endif %}
         </div>
     </article>
 

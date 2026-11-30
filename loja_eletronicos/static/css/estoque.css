@@ -328,21 +328,72 @@
 }
 .produto-tag-vazia { background: #2a2a2a; color: var(--texto-suave); border-color: #333; }
 
-/* Botões de ação: três linhas espaçadas, sem rótulos */
-.produto-acoes { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2rem; }
-.produto-acoes-linha { display: flex; flex-wrap: wrap; gap: 1.25rem; }
-.btn-acao {
+/* Barra do topo: Voltar à esquerda, Editar e Excluir à direita */
+.produto-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+.btn-voltar-topo {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.8rem 1.4rem;
-    font-weight: 600;
-    border-radius: 12px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    transition: filter 0.2s ease, box-shadow 0.2s ease;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: #2a2a2a;
+    border: 1px solid #3a3a3a;
+    color: #f1f1f1;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
-.btn-acao:hover { filter: brightness(1.12); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
-/* Botões de cada linha com a mesma largura */
-.produto-acoes-iguais .btn-acao { flex: 1 1 0; min-width: 8rem; justify-content: center; }
-/* Voltar ocupa a largura toda, com um respiro maior acima */
-.produto-acoes-voltar { margin-top: 1rem; }
+.btn-voltar-topo:hover { background: #343434; border-color: var(--cor-primaria); color: #fff; }
+.produto-topo-acoes { display: flex; gap: 0.75rem; }
+.btn-topo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1.2rem;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+/* Movimentações: três cartões separados, cada um com sua cor */
+.movimentos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+@media (max-width: 575.98px) {
+    .movimentos { grid-template-columns: 1fr; gap: 0.9rem; }
+}
+.movimento {
+    --cor: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.25rem;
+    padding: 1.25rem 0.75rem;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--cor) 45%, transparent);
+    background: color-mix(in srgb, var(--cor) 12%, #1b1b1b);
+    color: #f1f1f1;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+.movimento i { font-size: 1.75rem; color: var(--cor); margin-bottom: 0.25rem; }
+.movimento-nome { font-weight: 600; font-size: 1.05rem; }
+.movimento-dica { font-size: 0.8rem; color: var(--texto-suave); }
+.movimento:hover {
+    color: #fff;
+    border-color: var(--cor);
+    background: color-mix(in srgb, var(--cor) 22%, #1b1b1b);
+}
+.movimento:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
+.movimento-entrada { --cor: #66bb6a; }
+.movimento-saida   { --cor: #ff7961; }
+.movimento-ajuste  { --cor: #64b5f6; }
