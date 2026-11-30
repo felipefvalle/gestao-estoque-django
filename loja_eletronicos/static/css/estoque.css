@@ -329,8 +329,8 @@
 .produto-tag-vazia { background: #2a2a2a; color: var(--texto-suave); border-color: #333; }
 
 /* Botões de ação: três linhas espaçadas, sem rótulos */
-.produto-acoes { display: flex; flex-direction: column; gap: 0.9rem; }
-.produto-acoes-linha { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+.produto-acoes { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2rem; }
+.produto-acoes-linha { display: flex; flex-wrap: wrap; gap: 1.25rem; }
 .btn-acao {
     display: inline-flex;
     align-items: center;
@@ -345,4 +345,4 @@
 /* Botões de cada linha com a mesma largura */
 .produto-acoes-iguais .btn-acao { flex: 1 1 0; min-width: 8rem; justify-content: center; }
 /* Voltar ocupa a largura toda, com um respiro maior acima */
-.produto-acoes-voltar { margin-top: 0.6rem; }
+.produto-acoes-voltar { margin-top: 1rem; }
