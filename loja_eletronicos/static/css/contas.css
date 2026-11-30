@@ -60,6 +60,9 @@
 /* Campo de senha com o botão de mostrar/ocultar dentro */
 .conta-senha { position: relative; }
 .conta-senha .form-control { padding-right: 48px; }
+/* Esconde o olho nativo do Edge, que duplicaria o nosso botão */
+.conta-senha .form-control::-ms-reveal,
+.conta-senha .form-control::-ms-clear { display: none; }
 .conta-senha-alternar {
     position: absolute;
     top: 50%;
