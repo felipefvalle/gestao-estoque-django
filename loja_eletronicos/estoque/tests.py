@@ -325,3 +325,43 @@ class PaginacaoCategoriasETagsTests(LoggedInTestCase):
                 response = self.client.get(reverse(nome))
                 self.assertContains(response, '?page=2')
                 self.assertContains(response, '12 ')
+
+
+class DetalheProdutoTests(TestCase):
+    """Botões e informações da tela de detalhe conforme as permissões."""
+
+    def setUp(self):
+        from django.contrib.auth.models import Group
+        self.Group = Group
+        self.produto = Produto.objects.create(sku='DET-001', nome='Teclado mecânico', preco=Decimal('250'))
+        self.url = reverse('estoque:produto_detail', args=[self.produto.pk])
+
+    def _logar_no_grupo(self, nome_grupo):
+        user = User.objects.create_user(nome_grupo.lower())
+        user.groups.add(self.Group.objects.get(name=nome_grupo))
+        self.client.force_login(user)
+
+    def test_admin_ve_todas_as_acoes_e_as_datas(self):
+        self.client.force_login(User.objects.create_superuser('admin', 'admin@example.com', 'senha-forte-123'))
+        response = self.client.get(self.url)
+        self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
+        self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
+        self.assertContains(response, 'Movimentar estoque')
+        self.assertContains(response, 'Cadastrado em')
+        self.assertContains(response, 'Atualizado em')
+
+    def test_consulta_nao_ve_editar_excluir_nem_movimentar(self):
+        self._logar_no_grupo('Consulta')
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
+        self.assertNotContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
+        self.assertNotContains(response, 'Movimentar estoque')
+        self.assertContains(response, 'Voltar para a lista')
+
+    def test_estoquista_ve_editar_excluir_e_movimentar(self):
+        self._logar_no_grupo('Estoquista')
+        response = self.client.get(self.url)
+        self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
+        self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
+        self.assertContains(response, 'Movimentar estoque')

@@ -276,3 +276,83 @@
     background: #2a2a2a;
     color: #666;
 }
+
+/* ------------------------------------------------------------------
+   Detalhe do produto
+   ------------------------------------------------------------------ */
+.produto-detalhe { padding: 2rem; }
+
+/* Foto estática: sem zoom nem movimento ao passar o mouse */
+.produto-detalhe-imagem {
+    background: #111;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 320px;
+    height: 100%;
+    overflow: hidden;
+}
+.produto-detalhe-imagem img { border-radius: 12px; max-height: 520px; object-fit: contain; }
+.produto-detalhe-imagem.sem-imagem { color: var(--texto-suave); text-align: center; }
+
+.produto-detalhe-titulo { color: #fff; font-weight: 700; }
+.produto-detalhe-descricao { line-height: 1.6; }
+
+.produto-detalhe-info {
+    background: var(--fundo-card-2);
+    border: 1px solid #2c2c2c;
+    border-left: 4px solid var(--cor-primaria);
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+.produto-detalhe-info dt { color: var(--texto-suave); font-weight: 500; font-size: 0.85rem; }
+.produto-detalhe-info dd { color: #f1f1f1; margin-bottom: 0; }
+.produto-detalhe-preco { font-size: 2rem; font-weight: 700; color: var(--sucesso) !important; }
+
+.produto-detalhe-tags {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #333;
+}
+.produto-tag {
+    display: inline-block;
+    background: rgba(255, 155, 62, 0.15);
+    color: #ffb74d;
+    border: 1px solid var(--borda-primaria);
+    border-radius: 6px;
+    padding: 0.35rem 0.85rem;
+    margin: 0 0.35rem 0.35rem 0;
+    font-weight: 500;
+}
+.produto-tag-vazia { background: #2a2a2a; color: var(--texto-suave); border-color: #333; }
+
+/* Botões de ação agrupados */
+.produto-acoes { display: flex; flex-direction: column; gap: 1.25rem; }
+.produto-acoes-grupo { display: flex; flex-direction: column; gap: 0.6rem; }
+.produto-acoes-rotulo {
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.produto-acoes-linha { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn-acao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    font-weight: 600;
+    border-radius: 8px;
+}
+/* Entrada, Saída e Ajuste com a mesma largura */
+.produto-acoes-movimentos .btn-acao { flex: 1 1 0; min-width: 8rem; justify-content: center; }
+/* Voltar à esquerda; Excluir e Editar à direita, abaixo de uma linha */
+.produto-acoes-gestao {
+    justify-content: space-between;
+    padding-top: 1.25rem;
+    border-top: 1px solid #333;
+}
+.btn-voltar { background: transparent; color: var(--texto-suave); border: 1px solid #3a3a3a; }
+.btn-voltar:hover { color: #fff; border-color: var(--texto-suave); }
