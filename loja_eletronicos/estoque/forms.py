@@ -2,7 +2,7 @@ from django import forms
 from django.db.models import Q
 
 from .imagens import TAMANHO_MAXIMO_MB
-from .models import Fornecedor, Movimentacao, Produto
+from .models import Categoria, Fornecedor, Movimentacao, Produto
 
 CAMPOS_PRODUTO = [
     'sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo',
@@ -81,6 +81,22 @@ class MovimentacaoFiltroForm(forms.Form):
     tipo = forms.ChoiceField(label='Tipo', required=False, choices=[('', 'Todos')] + Movimentacao.TIPOS)
     data_inicio = forms.DateField(label='De', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
     data_fim = forms.DateField(label='Até', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+
+
+class RelatorioSaidasForm(forms.Form):
+    data_inicio = forms.DateField(label='De', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    data_fim = forms.DateField(label='Até', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    categoria = forms.ModelChoiceField(
+        label='Categoria', required=False, empty_label='Todas',
+        queryset=Categoria.objects.order_by('identificacao'),
+    )
+
+    def clean(self):
+        dados = super().clean()
+        inicio, fim = dados.get('data_inicio'), dados.get('data_fim')
+        if inicio and fim and inicio > fim:
+            raise forms.ValidationError('A data inicial deve ser anterior ou igual à data final.')
+        return dados
 
 
 class FornecedorForm(forms.ModelForm):

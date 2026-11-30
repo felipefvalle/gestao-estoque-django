@@ -29,11 +29,11 @@
             <thead>
                 <tr>
                     <th class="ps-3" style="width: 72px;"><span class="visually-hidden">Imagem</span></th>
-                    <th>Produto</th>
-                    <th>Categoria</th>
-                    <th class="text-end">Preço</th>
-                    <th class="text-end">Saldo</th>
-                    <th class="text-end">Mínimo</th>
+                    {% include 'estoque/_th_ordenavel.html' with campo='nome' rotulo='Produto' classe='' %}
+                    {% include 'estoque/_th_ordenavel.html' with campo='categoria' rotulo='Categoria' classe='' %}
+                    {% include 'estoque/_th_ordenavel.html' with campo='preco' rotulo='Preço' classe='text-end' %}
+                    {% include 'estoque/_th_ordenavel.html' with campo='estoque' rotulo='Saldo' classe='text-end' %}
+                    {% include 'estoque/_th_ordenavel.html' with campo='minimo' rotulo='Mínimo' classe='text-end' %}
                     <th>Situação</th>
                     <th class="pe-3 text-end">Ações</th>
                 </tr>

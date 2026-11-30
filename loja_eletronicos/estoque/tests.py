@@ -618,3 +618,94 @@ class LimpezaDeImagensTests(LoggedInTestCase):
         self.assertTrue(self._existe(orfa))  # sem --apagar, só lista
         call_command('limpar_imagens', '--apagar', stdout=StringIO())
         self.assertFalse(self._existe(orfa))
+
+
+class OrdenacaoProdutosTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        for sku, nome, preco, saldo in [('O-1', 'Beta', '50', 3), ('O-2', 'Alfa', '300', 1), ('O-3', 'Gama', '10', 9)]:
+            p = Produto.objects.create(sku=sku, nome=nome, preco=Decimal(preco))
+            Produto.objects.filter(pk=p.pk).update(estoque=saldo)
+
+    def _nomes(self, ordem=None, url='estoque:produto_tabela_list'):
+        sufixo = f'?ordem={ordem}' if ordem is not None else ''
+        return [p.nome for p in self.client.get(reverse(url) + sufixo).context['produtos']]
+
+    def test_padrao_e_por_nome(self):
+        self.assertEqual(self._nomes(), ['Alfa', 'Beta', 'Gama'])
+
+    def test_ordena_por_preco_e_saldo_nos_dois_sentidos(self):
+        self.assertEqual(self._nomes('preco'), ['Gama', 'Beta', 'Alfa'])
+        self.assertEqual(self._nomes('-preco'), ['Alfa', 'Beta', 'Gama'])
+        self.assertEqual(self._nomes('-estoque'), ['Gama', 'Beta', 'Alfa'])
+
+    def test_campo_desconhecido_volta_para_nome(self):
+        self.assertEqual(self._nomes('senha'), ['Alfa', 'Beta', 'Gama'])
+        self.assertEqual(self._nomes('-imagem'), ['Alfa', 'Beta', 'Gama'])
+
+    def test_cabecalho_inverte_o_sentido_e_mantem_filtros(self):
+        response = self.client.get(reverse('estoque:produto_tabela_list') + '?ordem=preco&q=a&page=1')
+        self.assertContains(response, 'href="?ordem=-preco&q=a"')  # sem page: volta à página 1
+        self.assertContains(response, 'aria-sort="ascending"')
+        self.assertContains(response, 'name="ordem" value="preco"')  # o filtro preserva a ordem
+
+    def test_cards_e_csv_respeitam_a_ordem(self):
+        self.assertEqual(self._nomes('-preco', 'estoque:produto_list'), ['Alfa', 'Beta', 'Gama'])
+        csv = self.client.get(reverse('estoque:produto_exportar_csv') + '?ordem=preco').content.decode('utf-8-sig')
+        self.assertEqual([linha.split(';')[2] for linha in csv.splitlines()[1:]], ['Gama', 'Beta', 'Alfa'])
+
+
+class RelatorioSaidasTests(LoggedInTestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Movimentacao
+        from .services import registrar_movimentacao
+        super().setUp()
+        self.notebooks = Categoria.objects.create(identificacao='Notebooks')
+        self.mouse = Produto.objects.create(sku='S-1', nome='Mouse')
+        self.note = Produto.objects.create(sku='S-2', nome='Notebook', categoria=self.notebooks)
+        registrar_movimentacao(self.mouse, Movimentacao.ENTRADA, 100)
+        registrar_movimentacao(self.note, Movimentacao.ENTRADA, 10)
+        for _ in range(3):
+            registrar_movimentacao(self.mouse, Movimentacao.SAIDA, 10)   # 30 no total
+        registrar_movimentacao(self.note, Movimentacao.SAIDA, 6)
+        registrar_movimentacao(self.note, Movimentacao.AJUSTE, 2, motivo='Avaria')  # ajuste não conta
+        # Uma saída antiga, fora dos últimos 30 dias.
+        antiga = registrar_movimentacao(self.mouse, Movimentacao.SAIDA, 5)
+        Movimentacao.objects.filter(pk=antiga.pk).update(data=timezone.now() - timedelta(days=40))
+
+    def test_padrao_ultimos_30_dias_ordenado_pelo_que_mais_saiu(self):
+        response = self.client.get(reverse('estoque:relatorio_saidas'))
+        linhas = response.context['linhas']
+        self.assertEqual([(l['produto'].sku, l['total'], l['vezes']) for l in linhas], [('S-1', 30, 3), ('S-2', 6, 1)])
+        self.assertEqual(response.context['dias'], 30)
+        self.assertEqual(response.context['total_unidades'], 36)
+        # Mouse: saldo 65, média 1/dia -> 65 dias de cobertura.
+        self.assertEqual(linhas[0]['cobertura'], 65)
+
+    def test_filtra_por_categoria_e_periodo(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        response = self.client.get(reverse('estoque:relatorio_saidas'), {'categoria': self.notebooks.pk})
+        self.assertEqual([l['produto'].sku for l in response.context['linhas']], ['S-2'])
+        hoje = timezone.localdate()
+        response = self.client.get(reverse('estoque:relatorio_saidas'), {
+            'data_inicio': (hoje - timedelta(days=60)).isoformat(), 'data_fim': hoje.isoformat(),
+        })
+        self.assertEqual(response.context['linhas'][0]['total'], 35)  # inclui a saída antiga
+
+    def test_datas_invertidas_ou_invalidas_nao_quebram(self):
+        response = self.client.get(reverse('estoque:relatorio_saidas'), {'data_inicio': '2026-12-31', 'data_fim': '2026-01-01'})
+        self.assertContains(response, 'A data inicial deve ser anterior')
+        response = self.client.get(reverse('estoque:relatorio_saidas'), {'data_fim': 'ontem'})
+        self.assertEqual(response.status_code, 200)
+
+    def test_csv(self):
+        response = self.client.get(reverse('estoque:relatorio_saidas_csv'))
+        linhas = response.content.decode('utf-8-sig').splitlines()
+        self.assertTrue(linhas[1].startswith('S-1;Mouse;;30;3;1,00;65;0;65;'))
+
+    def test_exige_permissao_de_ver_movimentacoes(self):
+        self.client.force_login(User.objects.create_user('sem-acesso'))
+        self.assertEqual(self.client.get(reverse('estoque:relatorio_saidas')).status_code, 403)

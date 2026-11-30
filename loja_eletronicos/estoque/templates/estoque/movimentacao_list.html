@@ -10,6 +10,9 @@
         {% if produto_filtrado %}<small class="texto-suave">· {{ produto_filtrado.nome }}</small>{% endif %}
     </h1>
     <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'estoque:relatorio_saidas' %}" class="btn btn-outline-light">
+            <i class="bi bi-graph-down-arrow me-1"></i>Relatório de saídas
+        </a>
         <a href="{% url 'estoque:movimentacao_exportar_csv' %}{% if querystring %}?{{ querystring }}{% endif %}" class="btn btn-outline-light">
             <i class="bi bi-filetype-csv me-1"></i>Exportar CSV
         </a>

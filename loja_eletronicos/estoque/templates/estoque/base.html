@@ -80,7 +80,7 @@
                         {% endif %}
                         {% if perms.estoque.view_movimentacao %}
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'movimentacao_list' or request.resolver_match.url_name == 'movimentacao_create' %}active{% endif %}" href="{% url 'estoque:movimentacao_list' %}">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'movimentacao_list' or request.resolver_match.url_name == 'movimentacao_create' or request.resolver_match.url_name == 'relatorio_saidas' %}active{% endif %}" href="{% url 'estoque:movimentacao_list' %}">
                                 <i class="bi bi-arrow-left-right"></i> Movimentações
                             </a>
                         </li>

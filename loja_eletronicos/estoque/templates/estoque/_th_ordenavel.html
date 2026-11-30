@@ -1,0 +1,18 @@
+{% comment %}
+Cabeçalho de coluna que ordena a lista ao ser clicado. Parâmetros:
+  campo   chave da ordenação (ex.: "preco"); rotulo  texto da coluna; classe  classes do <th>
+Usa do contexto: ordem (atual) e querystring_sem_ordem (filtros atuais).
+Clicar na coluna já ordenada inverte o sentido.
+{% endcomment %}
+{% with desc='-'|add:campo %}
+<th class="{{ classe }}"{% if ordem == campo %} aria-sort="ascending"{% elif ordem == desc %} aria-sort="descending"{% endif %}>
+    <a href="?ordem={% if ordem == campo %}{{ desc }}{% else %}{{ campo }}{% endif %}{% if querystring_sem_ordem %}&{{ querystring_sem_ordem }}{% endif %}"
+       class="th-ordenavel{% if ordem == campo or ordem == desc %} ativa{% endif %}"
+       title="Ordenar por {{ rotulo|lower }}">
+        {{ rotulo }}
+        {% if ordem == campo %}<i class="bi bi-caret-up-fill" aria-hidden="true"></i>
+        {% elif ordem == desc %}<i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+        {% else %}<i class="bi bi-chevron-expand" aria-hidden="true"></i>{% endif %}
+    </a>
+</th>
+{% endwith %}

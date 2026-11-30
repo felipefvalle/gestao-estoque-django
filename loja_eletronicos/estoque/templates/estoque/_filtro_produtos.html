@@ -1,5 +1,7 @@
 {# Busca e filtros das listas de produtos (cards e tabela). #}
 <form method="get" class="painel filtro-produtos">
+{# Mantém a ordenação escolhida na tabela ao filtrar #}
+{% if ordem and ordem != 'nome' %}<input type="hidden" name="ordem" value="{{ ordem }}">{% endif %}
 <div class="row g-2 align-items-end">
     <div class="col-lg-5 col-md-12">
         <label class="form-label" for="filtro-q">Buscar</label>

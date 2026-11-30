@@ -8,7 +8,8 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
 
 - **Produtos** com SKU único, código de barras (EAN) opcional, preço, categoria,
   tags, imagem e **estoque mínimo**. Visualização em cards ou em lista, com busca
-  por nome/SKU/código de barras e filtros por categoria e "só em alerta".
+  por nome/SKU/código de barras, filtros por categoria e "só em alerta", e
+  ordenação clicando no cabeçalho da tabela (produto, categoria, preço, saldo, mínimo).
 - **Movimentações de estoque** (entrada, saída e ajuste de inventário):
   - o saldo **só muda por movimentação** (o formulário do produto não altera o saldo);
   - **o saldo nunca fica negativo**: saída maior que o saldo é recusada;
@@ -25,6 +26,9 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
   do estoque mínimo). Pode ser exportada como pedido em CSV.
 - **Fornecedores** (CNPJ opcional): cada produto pode ter um fornecedor principal,
   que já vem selecionado ao registrar uma entrada.
+- **Relatório de saídas** por período (padrão: últimos 30 dias) e categoria: o
+  que mais saiu, média por dia e **cobertura** (quantos dias o saldo atual dura
+  nesse ritmo), para ajudar a definir o estoque mínimo. Exporta em CSV.
 - **Exportação em CSV** da lista de produtos, do histórico de movimentações e da
   reposição, respeitando os filtros da tela. O arquivo usa `;` e vírgula decimal,
   e abre direto no Excel em português.

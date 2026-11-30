@@ -44,6 +44,8 @@ urlpatterns = [
     # Movimentações
     path('movimentacoes/', views.MovimentacaoListView.as_view(), name='movimentacao_list'),
     path('movimentacoes/exportar/', views.MovimentacaoExportarCsvView.as_view(), name='movimentacao_exportar_csv'),
+    path('relatorios/saidas/', views.RelatorioSaidasView.as_view(), name='relatorio_saidas'),
+    path('relatorios/saidas/exportar/', views.RelatorioSaidasCsvView.as_view(), name='relatorio_saidas_csv'),
     path('movimentacoes/nova/', views.MovimentacaoCreateView.as_view(), name='movimentacao_create'),
 
 ]

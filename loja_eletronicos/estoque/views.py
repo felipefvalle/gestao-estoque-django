@@ -1,16 +1,20 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Avg, Count, F, ProtectedError, Q, Sum
+from django.db.models import Avg, Count, F, Max, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
 
 from .exportacao import resposta_csv
-from .forms import FornecedorForm, MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm
+from .forms import (
+    FornecedorForm, MovimentacaoFiltroForm, MovimentacaoForm, ProdutoCreateForm, ProdutoForm, RelatorioSaidasForm,
+)
 from .models import Categoria, Fornecedor, Movimentacao, Produto, Tag
 from .services import registrar_movimentacao
 
@@ -61,10 +65,26 @@ def index(request):
 # PRODUTOS
 # ======================
 class ProdutoFiltroMixin:
-    """Busca (nome, SKU, código de barras), filtro por categoria e por alerta de estoque."""
+    """Busca (nome, SKU, código de barras), filtro por categoria e por alerta, e ordenação."""
+
+    # ?ordem=<chave> (crescente) ou ?ordem=-<chave> (decrescente). Só estas chaves são aceitas.
+    ORDENACOES = {
+        'nome': 'nome',
+        'categoria': 'categoria__identificacao',
+        'preco': 'preco',
+        'estoque': 'estoque',
+        'minimo': 'estoque_minimo',
+    }
+
+    def _ordem(self):
+        ordem = self.request.GET.get('ordem', 'nome')
+        return ordem if ordem.lstrip('-') in self.ORDENACOES else 'nome'
 
     def get_queryset(self):
-        qs = Produto.objects.select_related('categoria', 'fornecedor').order_by('nome')
+        self.ordem = self._ordem()
+        campo = self.ORDENACOES[self.ordem.lstrip('-')]
+        sentido = '-' if self.ordem.startswith('-') else ''
+        qs = Produto.objects.select_related('categoria', 'fornecedor').order_by(f'{sentido}{campo}', 'nome', 'pk')
         self.busca = self.request.GET.get('q', '').strip()
         self.categoria_id = _id_do_get(self.request, 'categoria')
         self.so_alerta = self.request.GET.get('alerta') == '1'
@@ -82,11 +102,15 @@ class ProdutoFiltroMixin:
         context = super().get_context_data(**kwargs)
         params = self.request.GET.copy()
         params.pop('page', None)
+        sem_ordem = params.copy()
+        sem_ordem.pop('ordem', None)
         context.update({
             'busca': self.busca,
             'categoria_id': self.categoria_id,
             'so_alerta': self.so_alerta,
+            'ordem': self.ordem,
             'querystring': params.urlencode(),
+            'querystring_sem_ordem': sem_ordem.urlencode(),
             'categorias': Categoria.objects.annotate(total_produtos=Count('produtos')).order_by('identificacao'),
         })
         return context
@@ -435,6 +459,92 @@ class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
             f'passou de {mov.saldo_anterior} para {mov.saldo_posterior} un.',
         )
         return redirect('estoque:produto_detail', pk=mov.produto_id)
+
+
+# ======================
+# RELATÓRIO DE SAÍDAS
+# ======================
+class RelatorioSaidasView(PermissionRequiredMixin, TemplateView):
+    """Quanto saiu de cada produto num período, com média diária e cobertura do saldo atual."""
+    permission_required = 'estoque.view_movimentacao'
+    template_name = 'estoque/relatorio_saidas.html'
+    DIAS_PADRAO = 30
+    COBERTURA_CURTA = 7  # dias: abaixo disso o saldo acaba em menos de uma semana
+
+    def _periodo(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        # Datas em branco viram os últimos 30 dias, e o formulário já mostra esse período preenchido.
+        dados_get = self.request.GET.copy()
+        hoje = timezone.localdate()
+        if not dados_get.get('data_fim'):
+            dados_get['data_fim'] = hoje.isoformat()
+        if not dados_get.get('data_inicio'):
+            try:
+                fim_informado = RelatorioSaidasForm.base_fields['data_fim'].to_python(dados_get['data_fim']) or hoje
+            except ValidationError:
+                fim_informado = hoje
+            dados_get['data_inicio'] = (fim_informado - timedelta(days=self.DIAS_PADRAO - 1)).isoformat()
+        self.form = RelatorioSaidasForm(dados_get)
+        if self.form.is_valid():
+            dados = self.form.cleaned_data
+            return dados['data_inicio'], dados['data_fim'], dados['categoria']
+        return hoje - timedelta(days=self.DIAS_PADRAO - 1), hoje, None
+
+    def linhas(self):
+        inicio, fim, categoria = self.periodo = self._periodo()
+        saidas = Movimentacao.objects.filter(tipo=Movimentacao.SAIDA, data__date__range=(inicio, fim))
+        if categoria:
+            saidas = saidas.filter(produto__categoria=categoria)
+        agregado = (saidas.values('produto')
+                    .annotate(total=Sum('quantidade'), vezes=Count('id'), ultima=Max('data'))
+                    .order_by('-total', 'produto'))
+        produtos = Produto.objects.select_related('categoria').in_bulk([a['produto'] for a in agregado])
+        dias = (fim - inicio).days + 1
+        resultado = []
+        for a in agregado:
+            produto = produtos[a['produto']]
+            media = a['total'] / dias
+            resultado.append({
+                'produto': produto,
+                'total': a['total'],
+                'vezes': a['vezes'],
+                'ultima': a['ultima'],
+                'media_diaria': media,
+                'cobertura': int(produto.estoque / media),
+            })
+        return resultado, dias
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        linhas, dias = self.linhas()
+        inicio, fim, _ = self.periodo
+        params = self.request.GET.copy()
+        context.update({
+            'form': self.form,
+            'linhas': linhas,
+            'inicio': inicio,
+            'fim': fim,
+            'dias': dias,
+            'total_unidades': sum(l['total'] for l in linhas),
+            'cobertura_curta': self.COBERTURA_CURTA,
+            'querystring': params.urlencode(),
+        })
+        return context
+
+
+class RelatorioSaidasCsvView(RelatorioSaidasView):
+    def get(self, request, *args, **kwargs):
+        linhas, dias = self.linhas()
+        inicio, fim, _ = self.periodo
+        return resposta_csv(
+            f'saidas_{inicio:%Y-%m-%d}_a_{fim:%Y-%m-%d}',
+            ['SKU', 'Produto', 'Categoria', 'Unidades vendidas/baixadas', 'Nº de saídas', 'Média por dia',
+             'Saldo atual', 'Estoque mínimo', 'Cobertura (dias)', 'Última saída'],
+            ([l['produto'].sku, l['produto'].nome, l['produto'].categoria, l['total'], l['vezes'],
+              Decimal(l['media_diaria']).quantize(Decimal('0.01')), l['produto'].estoque,
+              l['produto'].estoque_minimo, l['cobertura'], l['ultima']] for l in linhas),
+        )
 
 
 # ======================
