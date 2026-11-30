@@ -112,45 +112,39 @@
             <!-- Botões -->
             <nav class="produto-acoes" aria-label="Ações do produto">
                 {% if perms.estoque.add_movimentacao %}
-                <div class="produto-acoes-grupo">
-                    <span class="produto-acoes-rotulo">Movimentar estoque</span>
-                    <div class="produto-acoes-linha produto-acoes-iguais">
-                        <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-acao">
-                            <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Entrada
-                        </a>
-                        <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-acao">
-                            <i class="bi bi-box-arrow-up" aria-hidden="true"></i>Saída
-                        </a>
-                        <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-outline-info btn-acao">
-                            <i class="bi bi-clipboard-check" aria-hidden="true"></i>Ajuste
-                        </a>
-                    </div>
+                <div class="produto-acoes-linha produto-acoes-iguais">
+                    <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-acao">
+                        <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Entrada
+                    </a>
+                    <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-acao">
+                        <i class="bi bi-box-arrow-up" aria-hidden="true"></i>Saída
+                    </a>
+                    <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-outline-info btn-acao">
+                        <i class="bi bi-clipboard-check" aria-hidden="true"></i>Ajuste
+                    </a>
                 </div>
                 {% endif %}
                 {% if perms.estoque.change_produto or perms.estoque.delete_produto %}
-                <div class="produto-acoes-grupo">
-                    <span class="produto-acoes-rotulo">Gerenciar produto</span>
-                    <div class="produto-acoes-linha produto-acoes-iguais">
-                        {% if perms.estoque.change_produto %}
-                        <a href="{% url 'estoque:produto_update' produto.pk %}"
-                           class="btn btn-warning btn-acao"
-                           aria-label="Editar produto {{ produto.nome }}">
-                            <i class="fas fa-edit" aria-hidden="true"></i>Editar produto
-                        </a>
-                        {% endif %}
-                        {% if perms.estoque.delete_produto %}
-                        <a href="{% url 'estoque:produto_delete' produto.pk %}"
-                           class="btn btn-outline-danger btn-acao"
-                           aria-label="Excluir produto {{ produto.nome }}">
-                            <i class="bi bi-trash" aria-hidden="true"></i>Excluir
-                        </a>
-                        {% endif %}
-                    </div>
+                <div class="produto-acoes-linha produto-acoes-iguais">
+                    {% if perms.estoque.change_produto %}
+                    <a href="{% url 'estoque:produto_update' produto.pk %}"
+                       class="btn btn-warning btn-acao"
+                       aria-label="Editar produto {{ produto.nome }}">
+                        <i class="fas fa-edit" aria-hidden="true"></i>Editar produto
+                    </a>
+                    {% endif %}
+                    {% if perms.estoque.delete_produto %}
+                    <a href="{% url 'estoque:produto_delete' produto.pk %}"
+                       class="btn btn-outline-danger btn-acao"
+                       aria-label="Excluir produto {{ produto.nome }}">
+                        <i class="bi bi-trash" aria-hidden="true"></i>Excluir
+                    </a>
+                    {% endif %}
                 </div>
                 {% endif %}
                 <div class="produto-acoes-voltar">
                     <a href="{% url 'estoque:produto_list' %}"
-                       class="btn btn-secondary btn-acao"
+                       class="btn btn-secondary btn-acao w-100 justify-content-center"
                        aria-label="Voltar para lista de produtos">
                         <i class="fas fa-arrow-left" aria-hidden="true"></i>Voltar para a lista
                     </a>

@@ -346,7 +346,7 @@ class DetalheProdutoTests(TestCase):
         response = self.client.get(self.url)
         self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
         self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
-        self.assertContains(response, 'Movimentar estoque')
+        self.assertContains(response, reverse('estoque:movimentacao_create'))
         self.assertContains(response, 'Cadastrado em')
         self.assertContains(response, 'Atualizado em')
 
@@ -356,7 +356,7 @@ class DetalheProdutoTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
         self.assertNotContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
-        self.assertNotContains(response, 'Movimentar estoque')
+        self.assertNotContains(response, reverse('estoque:movimentacao_create'))
         self.assertContains(response, 'Voltar para a lista')
 
     def test_estoquista_ve_editar_excluir_e_movimentar(self):
@@ -364,7 +364,7 @@ class DetalheProdutoTests(TestCase):
         response = self.client.get(self.url)
         self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
         self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
-        self.assertContains(response, 'Movimentar estoque')
+        self.assertContains(response, reverse('estoque:movimentacao_create'))
 
 
 class FornecedorPrincipalTests(LoggedInTestCase):
@@ -487,3 +487,20 @@ class ExportarCsvTests(LoggedInTestCase):
         self.assertEqual(self.client.get(reverse('estoque:produto_exportar_csv')).status_code, 403)
         self.assertEqual(self.client.get(reverse('estoque:movimentacao_exportar_csv')).status_code, 403)
         self.assertEqual(self.client.get(reverse('estoque:reposicao')).status_code, 403)
+
+
+class LayoutConsistenteTests(TestCase):
+    """Nenhuma tela pode mudar fonte, fundo ou espaçamento global (isso alterava o header)."""
+
+    def test_templates_nao_redefinem_estilos_globais(self):
+        import re
+        from pathlib import Path
+        from django.conf import settings
+        pastas = [Path(settings.BASE_DIR) / 'templates', Path(__file__).parent / 'templates']
+        seletor_global = re.compile(r'(^|[}\s,])(\*|html|body)\s*\{', re.MULTILINE)
+        for pasta in pastas:
+            for arquivo in pasta.rglob('*.html'):
+                texto = arquivo.read_text(encoding='utf-8')
+                for estilo in re.findall(r'<style[^>]*>(.*?)</style>', texto, re.DOTALL):
+                    with self.subTest(template=str(arquivo.relative_to(pasta))):
+                        self.assertIsNone(seletor_global.search(estilo))
