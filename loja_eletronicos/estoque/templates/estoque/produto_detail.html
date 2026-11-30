@@ -3,298 +3,159 @@
 
 {% block title %}{{ produto.nome }} - Loja de Eletrônicos{% endblock %}
 
-{% block extra_css %}
-{{ block.super }}
-<style>
-:root {
-    --primary-color: #4dabf7;
-    --success-color: #6fdd8b;
-    --warning-color: #ffc94d;
-    --danger-color: #ff6b6b;
-    --text-color: #f1f3f5;
-    --text-muted: #adb5bd;
-    --card-bg: #1c1c1c;
-    --border-color: #2a2a2a;
-    --gray-light: #2f2f2f;
-    --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.4);
-    --border-radius: 12px;
-    --transition-speed: 0.3s;
-}
-
-/* === BASE === */
-body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: var(--text-color);
-    background-color: #000;
-}
-
-h1, h2, h3, h4, h5, h6 {
-    color: var(--text-color);
-    font-weight: 700;
-}
-
-p, span, dd, dt, strong {
-    color: var(--text-color);
-}
-
-.text-muted, .info-label {
-    color: var(--text-muted) !important;
-}
-
-/* === CONTAINER === */
-.product-container {
-    background: var(--card-bg);
-    border-radius: var(--border-radius);
-    padding: 2rem;
-    box-shadow: var(--shadow-md);
-    margin-top: 2rem;
-    color: var(--text-color);
-    animation: fadeIn 0.5s ease;
-}
-
-/* === IMAGEM === */
-.product-image-wrapper {
-    background: #111;
-    border-radius: var(--border-radius);
-}
-
-.no-image-placeholder {
-    background: #1e1e1e;
-    color: var(--text-muted);
-    padding: 2rem;
-    border-radius: var(--border-radius);
-}
-
-.product-image {
-    border-radius: var(--border-radius);
-    transition: transform var(--transition-speed) ease;
-}
-
-.product-image:hover {
-    transform: scale(1.05);
-}
-
-/* === INFO CARD === */
-.product-info-card {
-    background: #121212;
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--primary-color);
-    border-radius: var(--border-radius);
-    padding: 2rem;
-    transition: box-shadow var(--transition-speed);
-}
-
-.product-info-card:hover {
-    box-shadow: var(--shadow-md);
-}
-
-/* === TEXTO === */
-.product-description {
-    color: var(--text-muted);
-    line-height: 1.6;
-}
-
-/* === PREÇO === */
-.price-tag {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--success-color);
-}
-
-/* === STATUS === */
-.status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-radius: 50px;
-    font-weight: 600;
-    font-size: 0.95rem;
-}
-
-.status-available {
-    background: rgba(111, 221, 139, 0.15);
-    color: var(--success-color);
-}
-
-.status-unavailable {
-    background: rgba(255, 107, 107, 0.15);
-    color: var(--danger-color);
-}
-
-/* === TAGS === */
-.tags-section {
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--gray-light);
-}
-
-.tag-badge {
-    background: var(--primary-color);
-    color: #000;
-    border-radius: 6px;
-    padding: 0.5rem 1rem;
-    margin: 0.25rem;
-    font-weight: 500;
-    transition: all 0.2s ease;
-}
-
-.tag-badge:hover {
-    background: #74c0fc;
-    transform: translateY(-2px);
-}
-
-.tag-empty {
-    background: #2a2a2a;
-    color: var(--text-muted);
-}
-
-/* === BOTÕES === */
-.btn-custom {
-    padding: 0.75rem 1.5rem;
-    font-weight: 600;
-    border-radius: 8px;
-    border: none;
-    transition: all 0.2s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-decoration: none;
-}
-
-.btn-edit {
-    background: var(--warning-color);
-    color: #000;
-}
-
-.btn-edit:hover {
-    background: #ffd43b;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(255, 201, 77, 0.3);
-}
-
-.btn-back {
-    background: var(--text-muted);
-    color: #000;
-}
-
-.btn-back:hover {
-    background: #ced4da;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(173, 181, 189, 0.3);
-}
-
-/* === ACESSIBILIDADE === */
-.btn-custom:focus, .tag-badge:focus {
-    outline: 3px solid rgba(77, 171, 247, 0.6);
-    outline-offset: 2px;
-}
-
-/* === ANIMAÇÃO === */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-</style>
-{% endblock %}
-
 {% block content %}
 <div class="container mt-4">
-    <article class="product-container row g-4" itemscope itemtype="https://schema.org/Product">
+    <article class="painel produto-detalhe row g-4 mx-0 mt-0" itemscope itemtype="https://schema.org/Product">
 
         <!-- Imagem do Produto -->
-        <div class="col-lg-6 text-center product-image-wrapper">
-            {% if produto.imagem %}
-                <img src="{{ produto.imagem.url }}"
-                     alt="Imagem do produto {{ produto.nome }}"
-                     class="img-fluid product-image"
-                     loading="lazy"
-                     itemprop="image">
-            {% else %}
-                <div class="no-image-placeholder">
-                    <i class="fas fa-image fa-4x mb-3" aria-hidden="true"></i>
-                    <p class="mb-0">Sem imagem disponível</p>
-                </div>
-            {% endif %}
+        <div class="col-lg-6">
+            <div class="produto-detalhe-imagem{% if not produto.imagem %} sem-imagem{% endif %}">
+                {% if produto.imagem %}
+                    <img src="{{ produto.imagem.url }}"
+                         alt="Imagem do produto {{ produto.nome }}"
+                         class="img-fluid"
+                         loading="lazy"
+                         itemprop="image">
+                {% else %}
+                    <div>
+                        <i class="fas fa-image fa-4x mb-3" aria-hidden="true"></i>
+                        <p class="mb-0">Sem imagem disponível</p>
+                    </div>
+                {% endif %}
+            </div>
         </div>
 
         <!-- Informações do Produto -->
         <div class="col-lg-6">
-            <header class="product-header">
-                <h1 class="product-title" itemprop="name">{{ produto.nome }}</h1>
-                <p class="product-description" itemprop="description">
+            <header>
+                <h1 class="produto-detalhe-titulo" itemprop="name">{{ produto.nome }}</h1>
+                <p class="texto-suave mb-2">
+                    SKU <strong itemprop="sku">{{ produto.sku }}</strong>
+                    {% if produto.codigo_barras %} · EAN <span itemprop="gtin">{{ produto.codigo_barras }}</span>{% endif %}
+                </p>
+                {% if produto.em_alerta %}
+                <div class="alert alert-warning py-2 mb-3">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    {% if produto.estoque == 0 %}Produto sem estoque.{% else %}Estoque abaixo do mínimo ({{ produto.estoque_minimo }} un.).{% endif %}
+                    Providencie reposição.
+                </div>
+                {% endif %}
+                <p class="texto-suave produto-detalhe-descricao" itemprop="description">
                     {{ produto.descricao|default:"Sem descrição disponível." }}
                 </p>
             </header>
 
-            <section class="product-info-card mb-4">
+            <section class="produto-detalhe-info mb-4">
                 <dl class="row g-3 mb-0">
                     <div class="col-md-6">
-                        <dt class="info-label">Preço</dt>
-                        <dd class="info-value price-tag" itemprop="price">
-                            R$ {{ produto.preco|floatformat:2|intcomma }}
+                        <dt>Preço de venda</dt>
+                        <dd class="produto-detalhe-preco" itemprop="price">
+                            R$ {{ produto.preco|floatformat:"2g" }}
                         </dd>
                     </div>
+                    {% if perms.estoque.ver_preco_custo %}
                     <div class="col-md-6">
-                        <dt class="info-label">Estoque</dt>
-                        <dd class="info-value" itemprop="inventoryLevel">
-                            {{ produto.estoque|intcomma }} unidades
-                        </dd>
-                    </div>
-                    <div class="col-md-6">
-                        <dt class="info-label">Status</dt>
-                        <dd class="info-value">
-                            <span class="status-badge {% if produto.disponivel %}status-available{% else %}status-unavailable{% endif %}"
-                                  aria-live="polite">
-                                {% if produto.disponivel %}
-                                    <i class="fas fa-check-circle me-1" aria-hidden="true"></i>Disponível
-                                {% else %}
-                                    <i class="fas fa-times-circle me-1" aria-hidden="true"></i>Indisponível
+                        <dt>Preço de custo</dt>
+                        <dd>
+                            {% if produto.custo %}
+                                R$ {{ produto.custo|floatformat:"2g" }}
+                                {% if produto.margem is not None %}
+                                <div class="small {% if produto.margem < 0 %}text-danger{% else %}texto-suave{% endif %}">
+                                    margem: R$ {{ produto.margem|floatformat:"2g" }} ({{ produto.margem_percentual|floatformat:"1" }}%)
+                                </div>
                                 {% endif %}
-                            </span>
+                            {% else %}
+                                <span class="texto-suave">não informado</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    {% endif %}
+                    <div class="col-md-6">
+                        <dt>Estoque</dt>
+                        <dd itemprop="inventoryLevel">
+                            {{ produto.estoque|intcomma }} unidades
+                            <div class="small texto-suave">mínimo: {{ produto.estoque_minimo }}</div>
                         </dd>
                     </div>
                     <div class="col-md-6">
-                        <dt class="info-label">Categoria</dt>
-                        <dd class="info-value">
-                            {{ produto.categoria.identificacao|default:"N/A" }}
+                        <dt>Valor em estoque</dt>
+                        {% if produto.custo and perms.estoque.ver_preco_custo %}
+                        <dd class="produto-detalhe-valor">R$ {{ produto.custo_em_estoque|floatformat:"2g" }}</dd>
+                        <div class="small texto-suave">custo · a preço de venda: R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</div>
+                        {% else %}
+                        <dd class="produto-detalhe-valor">R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</dd>
+                        <div class="small texto-suave">a preço de venda</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Status</dt>
+                        <dd>
+                            {% if produto.disponivel %}
+                                <span class="selo selo-ok"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>Disponível</span>
+                            {% else %}
+                                <span class="selo selo-zerado"><i class="fas fa-times-circle me-1" aria-hidden="true"></i>Indisponível</span>
+                            {% endif %}
                         </dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Categoria</dt>
+                        <dd>{{ produto.categoria.identificacao|default:"N/A" }}</dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Fornecedor principal</dt>
+                        <dd>
+                            {% if produto.fornecedor %}
+                                {% if perms.estoque.view_fornecedor %}<a href="{% url 'estoque:fornecedor_detail' produto.fornecedor.pk %}" class="link-light">{{ produto.fornecedor.nome }}</a>{% else %}{{ produto.fornecedor.nome }}{% endif %}
+                            {% else %}—{% endif %}
+                        </dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Cadastrado em</dt>
+                        <dd>{{ produto.data_criacao|date:"d/m/Y H:i" }}</dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Atualizado em</dt>
+                        <dd>{{ produto.data_atualizacao|date:"d/m/Y H:i" }}</dd>
                     </div>
                 </dl>
 
                 <!-- Tags -->
-                <div class="tags-section">
-                    <strong class="text-muted d-block mb-2">Tags</strong>
+                <div class="produto-detalhe-tags">
+                    <strong class="texto-suave d-block mb-2">Tags</strong>
                     <div>
                         {% for tag in produto.tag.all %}
-                            <span class="tag-badge">{{ tag.identificacao }}</span>
+                            <span class="produto-tag">{{ tag.identificacao }}</span>
                         {% empty %}
-                            <span class="tag-badge tag-empty">Nenhuma tag</span>
+                            <span class="produto-tag produto-tag-vazia">Nenhuma tag</span>
                         {% endfor %}
                     </div>
                 </div>
             </section>
 
-            <!-- Botões -->
-            <nav class="action-buttons">
-                <a href="{% url 'estoque:produto_update' produto.pk %}"
-                   class="btn btn-warning btn-custom btn-edit"
-                   aria-label="Editar produto {{ produto.nome }}">
-                    <i class="fas fa-edit me-1" aria-hidden="true"></i>Editar Produto
+            {% if perms.estoque.add_movimentacao %}
+            <nav class="movimentos" aria-label="Movimentar estoque">
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-success btn-movimento">
+                    <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Entrada
                 </a>
-                <a href="{% url 'estoque:produto_list' %}"
-                   class="btn btn-secondary btn-custom btn-back"
-                   aria-label="Voltar para lista de produtos">
-                    <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Voltar para Lista
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=SAIDA" class="btn btn-danger btn-movimento">
+                    <i class="bi bi-box-arrow-up" aria-hidden="true"></i>Saída
+                </a>
+                <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=AJUSTE" class="btn btn-info btn-movimento">
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>Ajuste
                 </a>
             </nav>
+            {% endif %}
         </div>
     </article>
+
+    {% if perms.estoque.view_movimentacao %}
+    <section class="painel p-0 overflow-hidden mt-4">
+        <div class="d-flex justify-content-between align-items-center p-3">
+            <h2 class="h5 mb-0"><i class="bi bi-clock-history me-2"></i>Últimas movimentações</h2>
+            <a href="{% url 'estoque:movimentacao_list' %}?produto={{ produto.pk }}" class="btn btn-sm btn-outline-light">Histórico completo</a>
+        </div>
+        {% include 'estoque/_tabela_movimentacoes.html' with mostrar_produto=False %}
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

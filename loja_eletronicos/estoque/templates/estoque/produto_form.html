@@ -3,70 +3,35 @@
 
 {% block title %}{{ view_title }} - Loja de Eletrônicos{% endblock %}
 
-{% block extra_css %}
-{{ block.super }}
-<style>
-    /* Layout e aparência */
-    .form-container {
-        max-width: 800px;
-        margin: 3rem auto;
-        background: #fff;
-        border-radius: 16px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        padding: 2rem 2.5rem;
-    }
-
-    h1 {
-        font-weight: 600;
-        font-size: 1.8rem;
-        margin-bottom: 1.5rem;
-        color: #333;
-        text-align: center;
-    }
-
-    label {
-        font-weight: 500;
-        color: #444;
-    }
-
-    .btn-primary {
-        background: linear-gradient(135deg, rgb(255,155,62), rgb(180,87,0));
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 10px rgba(180,87,0,0.3);
-    }
-
-    .btn-secondary {
-        background-color: #6c757d;
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .btn-secondary:hover {
-        background-color: #5a6268;
-        transform: translateY(-2px);
-    }
-
-    .form-check {
-        margin-top: 1rem;
-    }
-</style>
-{% endblock %}
 
 {% block content %}
-<div class="form-container">
-    <h1>{{ view_title }}</h1>
+<div class="painel mx-auto" style="max-width: 860px;">
+    <h1 class="painel-titulo"><i class="bi bi-box-seam me-2"></i>{{ view_title }}</h1>
 
     <form method="post" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
 
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
+        {% endif %}
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="{{ form.sku.id_for_label }}" class="form-label">SKU *</label>
+                {% render_field form.sku class="form-control" placeholder="Ex: NOTE-ACER-001" %}
+                {% for erro in form.sku.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+                <label for="{{ form.codigo_barras.id_for_label }}" class="form-label">Código de barras (EAN)</label>
+                {% render_field form.codigo_barras class="form-control" placeholder="Somente números" inputmode="numeric" %}
+                {% for erro in form.codigo_barras.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+            </div>
+        </div>
+
         <div class="mb-3">
-            <label for="{{ form.nome.id_for_label }}" class="form-label">Nome do Produto</label>
+            <label for="{{ form.nome.id_for_label }}" class="form-label">Nome do Produto *</label>
             {% render_field form.nome class="form-control" placeholder="Ex: Smartwatch X200" %}
+            {% for erro in form.nome.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
         </div>
 
         <div class="mb-3">
@@ -75,20 +40,48 @@
         </div>
 
         <div class="row mb-3">
-            <div class="col-md-6">
-                <label for="{{ form.preco.id_for_label }}" class="form-label">Preço (R$)</label>
-                {% render_field form.preco class="form-control" placeholder="0,00" %}
+            <div class="col-md">
+                <label for="{{ form.preco.id_for_label }}" class="form-label">Preço de venda</label>
+                {% render_field form.preco class="form-control" placeholder="0,00" min="0" %}
+                {% for erro in form.preco.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
             </div>
-            <div class="col-md-6">
-                <label for="{{ form.estoque.id_for_label }}" class="form-label">Estoque</label>
-                {% render_field form.estoque class="form-control" placeholder="Quantidade disponível" %}
+            {% if form.custo %}
+            <div class="col-md">
+                <label for="{{ form.custo.id_for_label }}" class="form-label">Preço de custo</label>
+                {% render_field form.custo class="form-control" placeholder="0,00" min="0" %}
+                <div class="form-text">Atualizado sozinho nas entradas com custo.</div>
+                {% for erro in form.custo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
             </div>
+            {% endif %}
+            <div class="col-md">
+                <label for="{{ form.estoque_minimo.id_for_label }}" class="form-label">Estoque mínimo</label>
+                {% render_field form.estoque_minimo class="form-control" min="0" %}
+                {% for erro in form.estoque_minimo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+            </div>
+            {% if form.estoque_inicial %}
+            <div class="col-md">
+                <label for="{{ form.estoque_inicial.id_for_label }}" class="form-label">Saldo inicial</label>
+                {% render_field form.estoque_inicial class="form-control" min="0" %}
+                <div class="form-text">Gera uma entrada no histórico.</div>
+                {% for erro in form.estoque_inicial.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+            </div>
+            {% elif object %}
+            <div class="col-md-4">
+                <label class="form-label">Saldo atual</label>
+                <div class="form-control-plaintext">{{ object.estoque }} un.</div>
+                <div class="form-text">Para alterar, registre uma movimentação.</div>
+            </div>
+            {% endif %}
         </div>
 
         <div class="row mb-3">
             <div class="col-md-6">
                 <label for="{{ form.categoria.id_for_label }}" class="form-label">Categoria</label>
                 {% render_field form.categoria class="form-select" %}
+                <label for="{{ form.fornecedor.id_for_label }}" class="form-label mt-3">Fornecedor principal</label>
+                {% render_field form.fornecedor class="form-select" %}
+                <div class="form-text">{{ form.fornecedor.help_text }}</div>
+                {% for erro in form.fornecedor.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
             </div>
             <div class="col-md-6">
                 <label for="{{ form.tag.id_for_label }}" class="form-label">Tags</label>
@@ -98,7 +91,9 @@
 
         <div class="mb-3">
             <label for="{{ form.imagem.id_for_label }}" class="form-label">Imagem do Produto</label>
-            {% render_field form.imagem class="form-control" %}
+            {% render_field form.imagem class="form-control" accept="image/*" %}
+            <div class="form-text">JPG, PNG ou WEBP, até 5 MB.</div>
+            {% for erro in form.imagem.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
         </div>
 
         <div class="form-check mb-4">
@@ -109,8 +104,8 @@
         </div>
 
         <div class="d-flex justify-content-end gap-2">
-            <a href="{% url 'estoque:produto_list' %}" class="btn btn-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary">Salvar Produto</button>
+            <a href="{% if object %}{% url 'estoque:produto_detail' object.pk %}{% else %}{% url 'estoque:produto_list' %}{% endif %}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primario"><i class="bi bi-check2-circle me-1"></i>Salvar produto</button>
         </div>
     </form>
 </div>

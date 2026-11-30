@@ -1,0 +1,114 @@
+{% extends 'estoque/base.html' %}
+{% load humanize widget_tweaks %}
+
+{% block title %}Relatório de saídas - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<header class="cabecalho-pagina d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+        <h1><i class="bi bi-graph-down-arrow me-2"></i>Relatório de saídas</h1>
+        <p>O que mais saiu entre {{ inicio|date:"d/m/Y" }} e {{ fim|date:"d/m/Y" }} ({{ dias }} dia{{ dias|pluralize }}).
+           Ajustes de inventário não entram na conta.</p>
+    </div>
+    {% if linhas %}
+    <a href="{% url 'estoque:relatorio_saidas_csv' %}{% if querystring %}?{{ querystring }}{% endif %}" class="btn btn-outline-light">
+        <i class="bi bi-filetype-csv me-1"></i>Exportar CSV
+    </a>
+    {% endif %}
+</header>
+
+<form method="get" class="painel">
+<div class="row g-2 align-items-end">
+    <div class="col-md-3">
+        <label class="form-label" for="{{ form.data_inicio.id_for_label }}">{{ form.data_inicio.label }}</label>
+        {% render_field form.data_inicio class="form-control" %}
+    </div>
+    <div class="col-md-3">
+        <label class="form-label" for="{{ form.data_fim.id_for_label }}">{{ form.data_fim.label }}</label>
+        {% render_field form.data_fim class="form-control" %}
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="{{ form.categoria.id_for_label }}">{{ form.categoria.label }}</label>
+        {% render_field form.categoria class="form-select" %}
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primario flex-fill"><i class="bi bi-funnel"></i> Filtrar</button>
+        <a href="{% url 'estoque:relatorio_saidas' %}" class="btn btn-outline-light" title="Últimos 30 dias"><i class="bi bi-x-lg"></i></a>
+    </div>
+</div>
+{% for erro in form.non_field_errors %}<div class="text-danger small mt-2">{{ erro }}</div>{% endfor %}
+</form>
+
+{% if linhas %}
+<section class="row g-3 mb-4">
+    <div class="col-6 col-lg-4">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo">Unidades que saíram</div>
+            <div class="indicador-valor">{{ total_unidades|intcomma }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-4">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo">Produtos com saída</div>
+            <div class="indicador-valor">{{ linhas|length }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="painel indicador h-100 mb-0">
+            <div class="indicador-rotulo">Mais vendido</div>
+            <div class="indicador-valor fs-4 text-truncate" title="{{ linhas.0.produto.nome }}">{{ linhas.0.produto.nome }}</div>
+        </div>
+    </div>
+</section>
+
+<div class="painel p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table tabela-escura align-middle">
+            <thead>
+                <tr>
+                    <th class="ps-3">#</th>
+                    <th>Produto</th>
+                    <th class="text-end">Saíram</th>
+                    <th class="text-end">Saídas</th>
+                    <th class="text-end">Média/dia</th>
+                    <th class="text-end">Saldo</th>
+                    <th class="text-end">Mínimo</th>
+                    <th class="text-end pe-3" title="Quantos dias o saldo atual dura no ritmo do período">Cobertura</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for linha in linhas %}
+                <tr>
+                    <td class="ps-3 texto-suave">{{ forloop.counter }}</td>
+                    <td>
+                        <a href="{% url 'estoque:produto_detail' linha.produto.pk %}" class="link-light fw-semibold text-decoration-none">{{ linha.produto.nome }}</a>
+                        <div class="small texto-suave">{{ linha.produto.sku }}{% if linha.produto.categoria %} · {{ linha.produto.categoria }}{% endif %}</div>
+                    </td>
+                    <td class="text-end fw-bold">{{ linha.total|intcomma }}</td>
+                    <td class="text-end texto-suave">{{ linha.vezes }}</td>
+                    <td class="text-end">{{ linha.media_diaria|floatformat:"1" }}</td>
+                    <td class="text-end">{{ linha.produto.estoque|intcomma }}</td>
+                    <td class="text-end texto-suave">{{ linha.produto.estoque_minimo }}</td>
+                    <td class="text-end pe-3">
+                        <span class="selo {% if linha.produto.estoque == 0 %}selo-zerado{% elif linha.cobertura < cobertura_curta %}selo-alerta{% else %}selo-ok{% endif %}">
+                            {% if linha.produto.estoque == 0 %}esgotado{% else %}{{ linha.cobertura }} dia{{ linha.cobertura|pluralize }}{% endif %}
+                        </span>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small texto-suave mt-2">
+    <i class="bi bi-info-circle me-1"></i><strong>Cobertura</strong>: quantos dias o saldo atual dura se as saídas continuarem no mesmo ritmo do período.
+    Abaixo de {{ cobertura_curta }} dias fica em amarelo. Use isso para ajustar o estoque mínimo dos produtos.
+</p>
+{% else %}
+<div class="painel text-center py-5">
+    <i class="bi bi-graph-down estado-vazio-icone" aria-hidden="true"></i>
+    <h2 class="h4 mt-3">Nenhuma saída no período</h2>
+    <p class="texto-suave mb-0">Escolha outras datas ou outra categoria.</p>
+</div>
+{% endif %}
+{% endblock %}

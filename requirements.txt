@@ -1,0 +1,4 @@
+Django>=6.1,<6.2
+Pillow>=11.0
+django-widget-tweaks>=1.5
+python-dotenv>=1.0

@@ -1,0 +1,55 @@
+{% load humanize %}
+{# Card de produto usado em todas as listas (produtos, categoria, tag). Parâmetro: produto #}
+<article class="card-produto">
+    <a href="{% url 'estoque:produto_detail' produto.pk %}" class="card-produto-imagem{% if not produto.imagem %} sem-imagem{% endif %}" tabindex="-1" aria-hidden="true">
+        {% if produto.imagem %}
+        <img src="{{ produto.imagem.url }}" alt="" loading="lazy">
+        {% else %}
+        <i class="bi bi-image"></i>
+        {% endif %}
+        {% if produto.estoque == 0 %}
+        <span class="selo selo-zerado"><i class="bi bi-x-octagon"></i> Sem estoque</span>
+        {% elif produto.em_alerta %}
+        <span class="selo selo-alerta"><i class="bi bi-exclamation-triangle"></i> Repor</span>
+        {% elif not produto.disponivel %}
+        <span class="selo selo-zerado">Indisponível</span>
+        {% endif %}
+    </a>
+
+    <div class="card-produto-corpo">
+        <h3 class="card-produto-titulo" title="{{ produto.nome }}">
+            <a href="{% url 'estoque:produto_detail' produto.pk %}">{{ produto.nome }}</a>
+        </h3>
+        <div class="card-produto-meta" title="SKU {{ produto.sku }} · {{ produto.categoria.identificacao|default:'Sem categoria' }}">
+            {{ produto.sku }} · {{ produto.categoria.identificacao|default:"Sem categoria" }}
+        </div>
+
+        <div class="card-produto-rodape">
+            <span class="card-produto-preco">R$ {{ produto.preco|floatformat:"2g" }}</span>
+            <span class="card-produto-saldo {% if produto.em_alerta %}text-warning{% endif %}" title="Estoque mínimo: {{ produto.estoque_minimo }}">
+                <i class="bi bi-box-seam"></i> {{ produto.estoque|intcomma }} un.
+            </span>
+        </div>
+
+        <div class="card-produto-acoes">
+            <a href="{% url 'estoque:produto_detail' produto.pk %}" class="btn btn-sm btn-outline-info btn-ver">
+                <i class="bi bi-eye"></i> Ver
+            </a>
+            {% if perms.estoque.add_movimentacao %}
+            <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}" class="btn btn-sm btn-outline-success" title="Movimentar estoque" aria-label="Movimentar estoque de {{ produto.nome }}">
+                <i class="bi bi-arrow-left-right"></i>
+            </a>
+            {% endif %}
+            {% if perms.estoque.change_produto %}
+            <a href="{% url 'estoque:produto_update' produto.pk %}" class="btn btn-sm btn-outline-warning" title="Editar" aria-label="Editar {{ produto.nome }}">
+                <i class="bi bi-pencil"></i>
+            </a>
+            {% endif %}
+            {% if perms.estoque.delete_produto %}
+            <a href="{% url 'estoque:produto_delete' produto.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir" aria-label="Excluir {{ produto.nome }}">
+                <i class="bi bi-trash"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</article>

@@ -1,0 +1,36 @@
+{% extends 'estoque/base.html' %}
+{% load widget_tweaks %}
+
+{# Formulário padrão (categoria, tag). Contexto: form, view_title, icone, cancelar_url #}
+{% block title %}{{ view_title }} - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="painel mx-auto" style="max-width: 720px;">
+    <h1 class="painel-titulo"><i class="bi {{ icone|default:'bi-pencil-square' }} me-2"></i>{{ view_title }}</h1>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+        {% for campo in form %}
+        <div class="mb-3">
+            <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}{% if campo.field.required %} *{% endif %}</label>
+            {% if campo.field.widget.input_type == 'checkbox' %}
+                {% render_field campo class="form-check-input ms-2" %}
+            {% elif campo.field.widget.input_type == 'select' %}
+                {% render_field campo class="form-select" %}
+            {% else %}
+                {% render_field campo class="form-control" rows="4" %}
+            {% endif %}
+            {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+            {% for erro in campo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{{ cancelar_url }}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primario"><i class="bi bi-check2-circle me-1"></i>Salvar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

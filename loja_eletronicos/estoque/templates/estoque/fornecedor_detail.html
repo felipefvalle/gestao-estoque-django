@@ -1,0 +1,66 @@
+{% extends 'estoque/base.html' %}
+
+{% block title %}{{ fornecedor.nome }} - Fornecedores{% endblock %}
+
+{% block content %}
+<a href="{% url 'estoque:fornecedor_list' %}" class="btn btn-sm btn-outline-light mb-3"><i class="bi bi-arrow-left"></i> Fornecedores</a>
+
+<div class="painel">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+            <h1 class="painel-titulo mb-1">{{ fornecedor.nome }}</h1>
+            {% if fornecedor.ativo %}<span class="selo selo-ok">Ativo</span>{% else %}<span class="selo selo-zerado">Inativo</span>{% endif %}
+        </div>
+        <div class="d-flex gap-2">
+            {% if perms.estoque.change_fornecedor %}
+            <a href="{% url 'estoque:fornecedor_update' fornecedor.pk %}" class="btn btn-outline-warning"><i class="bi bi-pencil me-1"></i>Editar</a>
+            {% endif %}
+            {% if perms.estoque.delete_fornecedor %}
+            <a href="{% url 'estoque:fornecedor_delete' fornecedor.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Excluir</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <dl class="row mt-3 mb-0">
+        <dt class="col-sm-3 texto-suave">CNPJ</dt><dd class="col-sm-9">{{ fornecedor.cnpj|default:"—" }}</dd>
+        <dt class="col-sm-3 texto-suave">Contato</dt><dd class="col-sm-9">{{ fornecedor.contato|default:"—" }}</dd>
+        <dt class="col-sm-3 texto-suave">E-mail</dt><dd class="col-sm-9">{{ fornecedor.email|default:"—" }}</dd>
+        <dt class="col-sm-3 texto-suave">Telefone</dt><dd class="col-sm-9">{{ fornecedor.telefone|default:"—" }}</dd>
+        <dt class="col-sm-3 texto-suave">Observações</dt><dd class="col-sm-9">{{ fornecedor.observacoes|default:"—"|linebreaksbr }}</dd>
+    </dl>
+</div>
+
+{% if produtos is not None %}
+<section class="painel p-0 overflow-hidden">
+    <h2 class="h5 p-3 mb-0"><i class="bi bi-box-seam me-2"></i>Produtos fornecidos ({{ produtos|length }})</h2>
+    {% if produtos %}
+    <div class="table-responsive">
+        <table class="table tabela-escura align-middle">
+            <thead><tr><th>SKU</th><th>Produto</th><th class="text-end">Saldo</th><th class="text-end">Mínimo</th></tr></thead>
+            <tbody>
+            {% for produto in produtos %}
+                <tr>
+                    <td class="texto-suave">{{ produto.sku }}</td>
+                    <td><a href="{% url 'estoque:produto_detail' produto.pk %}" class="link-light">{{ produto.nome }}</a></td>
+                    <td class="text-end">
+                        <span class="selo {% if produto.estoque == 0 %}selo-zerado{% elif produto.em_alerta %}selo-alerta{% else %}selo-ok{% endif %}">{{ produto.estoque }}</span>
+                    </td>
+                    <td class="text-end texto-suave">{{ produto.estoque_minimo }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="texto-suave px-3 pb-3 mb-0">Nenhum produto tem este fornecedor como principal.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if perms.estoque.view_movimentacao %}
+<section class="painel p-0 overflow-hidden">
+    <h2 class="h5 p-3 mb-0"><i class="bi bi-box-arrow-in-down me-2"></i>Últimas entradas deste fornecedor</h2>
+    {% include 'estoque/_tabela_movimentacoes.html' with mostrar_produto=True %}
+</section>
+{% endif %}
+{% endblock %}

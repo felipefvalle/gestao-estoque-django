@@ -1,0 +1,59 @@
+{% extends 'estoque/base.html' %}
+
+{% block title %}Fornecedores - Loja de Eletrônicos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-truck me-2"></i>Fornecedores</h1>
+    {% if perms.estoque.add_fornecedor %}
+    <a href="{% url 'estoque:fornecedor_create' %}" class="btn btn-primario"><i class="bi bi-plus-circle me-1"></i>Novo fornecedor</a>
+    {% endif %}
+</div>
+
+<form method="get" class="painel d-flex gap-2">
+    <input type="search" name="q" value="{{ busca }}" class="form-control" placeholder="Buscar por nome, CNPJ ou contato">
+    <button type="submit" class="btn btn-primario"><i class="bi bi-search"></i></button>
+</form>
+
+<div class="painel p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table tabela-escura table-hover align-middle">
+            <thead>
+                <tr>
+                    <th class="ps-3">Nome</th>
+                    <th>CNPJ</th>
+                    <th>Contato</th>
+                    <th>Telefone</th>
+                    <th class="text-end">Entradas</th>
+                    <th>Status</th>
+                    <th class="pe-3 text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fornecedor in fornecedores %}
+                <tr>
+                    <td class="ps-3"><a href="{% url 'estoque:fornecedor_detail' fornecedor.pk %}" class="link-light fw-semibold">{{ fornecedor.nome }}</a></td>
+                    <td class="text-nowrap">{{ fornecedor.cnpj|default:"—" }}</td>
+                    <td>{{ fornecedor.contato|default:"—" }}{% if fornecedor.email %}<div class="small texto-suave">{{ fornecedor.email }}</div>{% endif %}</td>
+                    <td class="text-nowrap">{{ fornecedor.telefone|default:"—" }}</td>
+                    <td class="text-end">{{ fornecedor.total_entradas }}</td>
+                    <td>{% if fornecedor.ativo %}<span class="selo selo-ok">Ativo</span>{% else %}<span class="selo selo-zerado">Inativo</span>{% endif %}</td>
+                    <td class="pe-3 text-end text-nowrap">
+                        {% if perms.estoque.change_fornecedor %}
+                        <a href="{% url 'estoque:fornecedor_update' fornecedor.pk %}" class="btn btn-sm btn-outline-warning" title="Editar"><i class="bi bi-pencil"></i></a>
+                        {% endif %}
+                        {% if perms.estoque.delete_fornecedor %}
+                        <a href="{% url 'estoque:fornecedor_delete' fornecedor.pk %}" class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center texto-suave py-4">Nenhum fornecedor encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% include 'estoque/_paginacao.html' %}
+{% endblock %}

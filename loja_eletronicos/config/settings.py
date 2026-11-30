@@ -1,16 +1,29 @@
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Carrega variáveis do arquivo .env na raiz do repositório (se existir).
+load_dotenv(BASE_DIR.parent / '.env')
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-f0kg$%t+m^x(w%i5sjycsa%c9g12&&xnke*ttzxtid(i@90a)a'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Configurações sensíveis vêm de variáveis de ambiente (veja .env.example).
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = []
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Defina a variável de ambiente DJANGO_SECRET_KEY.')
+    # Chave apenas para desenvolvimento local; nunca use em produção.
+    SECRET_KEY = 'dev-only-insecure-key-nao-use-em-producao'
+
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()
+]
 
 # Application definition
 
@@ -23,19 +36,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'django.contrib.humanize',
-    
+
+    # Terceiros
     'widget_tweaks',
 
-    # 'crispy_forms'
-
-    # 'crispy_bootstrap5'
-
-
-
-    'blog',
+    # Apps do projeto
+    'contas',
     'estoque',
-    'loja',
-
 ]
 
 MIDDLEWARE = [
@@ -71,18 +78,28 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # IMMEDIATE: cada transação reserva a escrita logo no início, então
+            # duas movimentações simultâneas são executadas uma após a outra
+            # (o SQLite não suporta SELECT ... FOR UPDATE).
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+        },
+        # Banco de testes em arquivo (e não em memória) para permitir o teste
+        # de concorrência com várias conexões simultâneas.
+        'TEST': {'NAME': BASE_DIR / 'test_db.sqlite3'},
     }
 }
 
 
 # Password validation
-# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -99,12 +116,10 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
-CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 
 # Internationalization
-# https://docs.djangoproject.com/en/5.2/topics/i18n/
+# https://docs.djangoproject.com/en/6.1/topics/i18n/
 
 #LANGUAGE_CODE = 'en-us'
 #TIME_ZONE = 'UTC'
@@ -117,7 +132,7 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
+# https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 # Caminho onde o Django vai procurar por arquivos estáticos nas aplicações (aula 10)
 STATIC_URL = '/static/'
@@ -136,7 +151,7 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
+# https://docs.djangoproject.com/en/6.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

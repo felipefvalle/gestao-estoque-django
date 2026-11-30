@@ -1,0 +1,26 @@
+{% comment %}
+Card "Valor em estoque". Parâmetro: valores (dict de ProdutoQuerySet.valores_em_estoque()).
+Para quem não tem a permissão estoque.ver_preco_custo, a view nem envia os valores de custo.
+
+Regra do destaque: o total a preço de custo só vira o número principal quando os produtos
+com custo somam pelo menos 90% do valor do estoque a preço de venda (valores.destacar_custo).
+Abaixo disso, o principal é o valor de venda e o custo aparece embaixo, marcado como parcial.
+{% endcomment %}
+<div class="painel indicador h-100 mb-0">
+    {% if valores.destacar_custo %}
+    <div class="indicador-rotulo"><i class="bi bi-cash-stack"></i> Valor em estoque (custo)</div>
+    <div class="indicador-valor indicador-valor-dinheiro">R$ {{ valores.custo|floatformat:"2g" }}</div>
+    <div class="indicador-detalhe">a preço de venda: R$ {{ valores.venda|floatformat:"2g" }}</div>
+    {% else %}
+    <div class="indicador-rotulo"><i class="bi bi-cash-stack"></i> Valor em estoque (venda)</div>
+    <div class="indicador-valor indicador-valor-dinheiro">R$ {{ valores.venda|floatformat:"2g" }}</div>
+    {% if valores.custo %}
+    <div class="indicador-detalhe">a preço de custo: R$ {{ valores.custo|floatformat:"2g" }} (parcial)</div>
+    {% endif %}
+    {% endif %}
+    {% if valores.sem_custo %}
+    <div class="indicador-detalhe text-warning">
+        <i class="bi bi-exclamation-circle"></i> {{ valores.sem_custo }} produto{{ valores.sem_custo|pluralize }} sem preço de custo
+    </div>
+    {% endif %}
+</div>

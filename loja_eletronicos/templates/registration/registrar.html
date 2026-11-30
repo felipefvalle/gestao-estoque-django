@@ -1,400 +1,68 @@
-{% extends "base.html" %}
-{% block title %}Registrar - Loja Eletrônicos{% endblock %}
+{% extends "estoque/base.html" %}
+{% load static widget_tweaks %}
+
+{% block title %}Criar conta - Loja Eletrônicos{% endblock %}
 
 {% block custom_css %}
-<style>
-    .login-container {
-        min-height: 80vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #121212;
-        padding: 2rem 1rem;
-    }
-
-    .login-card {
-        background: #1e1e1e;
-        border: 1px solid rgba(255, 155, 62, 0.3);
-        border-radius: 16px;
-        padding: 2.5rem;
-        max-width: 450px;
-        width: 100%;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    }
-
-    .login-header {
-        text-align: center;
-        margin-bottom: 2rem;
-    }
-
-    .login-icon {
-        font-size: 3rem;
-        background: linear-gradient(135deg, rgb(255, 155, 62), rgb(255, 183, 77));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 1rem;
-        display: block;
-    }
-
-    .login-title {
-        font-size: 2rem;
-        font-weight: 600;
-        background: linear-gradient(135deg, rgb(255, 155, 62), rgb(255, 183, 77));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 0.5rem;
-    }
-
-    .login-subtitle {
-        color: #b0b0b0;
-        font-size: 0.95rem;
-    }
-
-    .form-group {
-        margin-bottom: 1.5rem;
-        position: relative;
-    }
-
-    .form-label {
-        color: #ffb74d;
-        font-weight: 500;
-        margin-bottom: 0.5rem;
-        display: block;
-        font-size: 0.9rem;
-    }
-
-    .form-control {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 155, 62, 0.3);
-        border-radius: 10px;
-        color: #fff;
-        padding: 12px 45px 12px 16px;
-        transition: all 0.3s ease;
-        width: 100%;
-        font-size: 1rem;
-    }
-
-    .form-control:focus {
-        background: rgba(255, 255, 255, 0.12);
-        border-color: rgb(255, 155, 62);
-        box-shadow: 0 0 0 3px rgba(255, 155, 62, 0.2);
-        color: #fff;
-        outline: none;
-    }
-
-    .form-control::placeholder {
-        color: #888;
-    }
-
-    .password-input-container {
-        position: relative;
-        width: 100%;
-    }
-
-    .password-toggle {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        background: none;
-        border: none;
-        color: #888;
-        cursor: pointer;
-        padding: 8px;
-        border-radius: 4px;
-        transition: all 0.3s ease;
-        z-index: 3;
-    }
-
-    .password-toggle:hover {
-        color: #ffb74d;
-        background: rgba(255, 155, 62, 0.1);
-    }
-
-    .login-btn {
-        background: linear-gradient(135deg, rgb(255, 155, 62), rgb(180, 87, 0));
-        border: none;
-        border-radius: 10px;
-        color: #fff;
-        font-weight: 600;
-        padding: 14px;
-        width: 100%;
-        font-size: 1rem;
-        transition: all 0.3s ease;
-        margin-top: 0.5rem;
-    }
-
-    .login-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(255, 155, 62, 0.3);
-    }
-
-    .login-footer {
-        text-align: center;
-        margin-top: 2rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid rgba(255, 155, 62, 0.2);
-    }
-
-    .register-text {
-        color: #b0b0b0;
-        margin-bottom: 1rem;
-        font-size: 0.9rem;
-    }
-
-    .register-link {
-        color: #ffb74d;
-        text-decoration: none;
-        font-weight: 500;
-        transition: all 0.3s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 8px 16px;
-        border: 1px solid rgba(255, 155, 62, 0.3);
-        border-radius: 8px;
-    }
-
-    .register-link:hover {
-        color: #ff9800;
-        border-color: rgba(255, 155, 62, 0.5);
-        background: rgba(255, 155, 62, 0.05);
-        text-decoration: none;
-    }
-
-    /* Alertas melhorados */
-    .alert-custom {
-        border-radius: 10px;
-        border: none;
-        border-left: 4px solid;
-        background: rgba(255, 255, 255, 0.05);
-    }
-
-    .alert-success {
-        border-left-color: #28a745;
-        color: #28a745;
-    }
-
-    .alert-danger {
-        border-left-color: #dc3545;
-        color: #dc3545;
-    }
-
-    .alert-info {
-        border-left-color: #17a2b8;
-        color: #17a2b8;
-    }
-
-    /* Mensagens de ajuda */
-    .help-text {
-        color: #66bb6a !important;
-        font-size: 0.75rem !important;
-        margin-top: 0.25rem;
-        display: block;
-        line-height: 1.3;
-    }
-
-    .help-text i {
-        font-size: 0.7rem;
-        margin-right: 0.25rem;
-    }
-
-    /* Mensagens de erro */
-    .error-text {
-        color: #ef5350 !important;
-        font-size: 0.75rem !important;
-        margin-top: 0.25rem;
-        display: block;
-        line-height: 1.3;
-    }
-
-    .error-text i {
-        font-size: 0.7rem;
-        margin-right: 0.25rem;
-    }
-
-    /* Responsivo */
-    @media (max-width: 576px) {
-        .login-container {
-            padding: 1rem;
-        }
-        
-        .login-card {
-            padding: 2rem 1.5rem;
-        }
-        
-        .login-title {
-            font-size: 1.8rem;
-        }
-        
-        .login-icon {
-            font-size: 2.5rem;
-        }
-    }
-</style>
+<link rel="stylesheet" href="{% static 'css/contas.css' %}">
 {% endblock %}
 
+{# As mensagens são exibidas dentro do próprio cartão desta página #}
+{% block mensagens %}{% endblock %}
+
 {% block content %}
-<div class="login-container">
-    <div class="login-card">
-        <!-- Cabeçalho -->
-        <div class="login-header">
-            <i class="bi bi-person-plus-fill login-icon"></i>
-            <h1 class="login-title">Criar Conta</h1>
-            <p class="login-subtitle">Cadastre-se para gerenciar o estoque</p>
+<div class="conta-pagina">
+    <div class="conta-cartao">
+        <div class="conta-cabecalho">
+            <i class="bi bi-person-plus-fill conta-icone" aria-hidden="true"></i>
+            <h1 class="conta-titulo">Criar conta</h1>
+            <p class="conta-subtitulo">Cadastre-se para gerenciar o estoque</p>
         </div>
 
-        <!-- Mensagens -->
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-custom 
-                    {% if message.tags == 'error' %}alert-danger
-                    {% elif message.tags == 'success' %}alert-success
-                    {% else %}alert-info{% endif %} 
-                    alert-dismissible fade show mb-4" role="alert">
-                    <div class="d-flex align-items-center">
-                        <i class="bi 
-                            {% if message.tags == 'error' %}bi-exclamation-triangle-fill
-                            {% elif message.tags == 'success' %}bi-check-circle-fill
-                            {% else %}bi-info-circle-fill{% endif %} 
-                            me-2"></i>
-                        <span>{{ message }}</span>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
+        {% include 'registration/_mensagens_conta.html' %}
 
-        <!-- Formulário -->
-        <form method="post" class="login-form">
+        <form method="post" novalidate>
             {% csrf_token %}
-            
-            <!-- Renderização manual dos campos do formulário -->
-            {% for field in form %}
-            <div class="form-group">
-                <label for="{{ field.id_for_label }}" class="form-label">
-                    {% if field.name == 'username' %}
-                        <i class="bi bi-person me-2"></i>Nome de Usuário
-                    {% elif field.name == 'email' %}
-                        <i class="bi bi-envelope me-2"></i>Email
-                    {% elif 'password' in field.name %}
-                        <i class="bi bi-lock me-2"></i>
-                        {% if field.name == 'password1' %}Senha{% else %}Confirmar Senha{% endif %}
-                    {% else %}
-                        <i class="bi bi-card-text me-2"></i>{{ field.label }}
-                    {% endif %}
-                </label>
-                
-                {% if 'password' in field.name %}
-                <div class="password-input-container">
-                    {{ field }}
-                    <button type="button" class="password-toggle" onclick="togglePassword('{{ field.id_for_label }}')">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                </div>
-                {% else %}
-                    {{ field }}
-                {% endif %}
-                
-                <!-- Mensagens de ajuda reformuladas -->
-                {% if field.help_text %}
-                <div class="help-text">
-                    <i class="bi bi-info-circle"></i>
-                    {% if field.name == 'username' %}
-                        Escolha um nome único. Letras, números e @/./+/-/_ apenas.
-                    {% elif field.name == 'password1' %}
-                        Sua senha deve ter pelo menos 8 caracteres e não ser muito comum.
-                    {% else %}
-                        {{ field.help_text }}
-                    {% endif %}
-                </div>
-                {% endif %}
-                
-                <!-- Mensagens de erro reformuladas -->
-                {% for error in field.errors %}
-                <div class="error-text">
-                    <i class="bi bi-exclamation-circle"></i>
-                    {% if 'already exists' in error %}
-                        Este nome de usuário já está em uso.
-                    {% elif 'invalid' in error %}
-                        Formato inválido.
-                    {% elif 'short' in error %}
-                        Muito curto. Use pelo menos 8 caracteres.
-                    {% elif 'common' in error %}
-                        Senha muito comum. Escolha uma mais segura.
-                    {% elif 'match' in error %}
-                        As senhas não coincidem.
-                    {% else %}
-                        {{ error }}
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
-            {% endfor %}
 
-            <button type="submit" class="login-btn">
-                <i class="bi bi-check-circle me-2"></i>Criar Conta
+            <div class="conta-campo">
+                <label for="{{ form.username.id_for_label }}" class="form-label"><i class="bi bi-person me-2"></i>Nome de usuário</label>
+                {% render_field form.username class="form-control" placeholder="Escolha um nome de usuário" autocomplete="username" autofocus="autofocus" %}
+                <small class="conta-ajuda">Letras, números e os símbolos @ . + - _</small>
+                {% for erro in form.username.errors %}<small class="conta-erro"><i class="bi bi-exclamation-circle me-1"></i>{{ erro }}</small>{% endfor %}
+            </div>
+
+            <div class="conta-campo">
+                <label for="{{ form.password1.id_for_label }}" class="form-label"><i class="bi bi-lock me-2"></i>Senha</label>
+                <div class="conta-senha">
+                    {% render_field form.password1 class="form-control" placeholder="Crie uma senha segura" %}
+                    <button type="button" class="conta-senha-alternar" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+                </div>
+                <small class="conta-ajuda">Pelo menos 8 caracteres, sem ser muito comum nem só números.</small>
+                {% for erro in form.password1.errors %}<small class="conta-erro"><i class="bi bi-exclamation-circle me-1"></i>{{ erro }}</small>{% endfor %}
+            </div>
+
+            <div class="conta-campo">
+                <label for="{{ form.password2.id_for_label }}" class="form-label"><i class="bi bi-lock me-2"></i>Confirmar senha</label>
+                <div class="conta-senha">
+                    {% render_field form.password2 class="form-control" placeholder="Digite a senha novamente" %}
+                    <button type="button" class="conta-senha-alternar" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button>
+                </div>
+                {% for erro in form.password2.errors %}<small class="conta-erro"><i class="bi bi-exclamation-circle me-1"></i>{{ erro }}</small>{% endfor %}
+            </div>
+
+            <button type="submit" class="conta-botao">
+                <i class="bi bi-check-circle me-2"></i>Criar conta
             </button>
         </form>
 
-        <!-- Rodapé -->
-        <div class="login-footer">
-            <p class="register-text">Já tem uma conta?</p>
-            <a href="{% url 'login' %}" class="register-link">
-                Fazer Login <i class="bi bi-arrow-right"></i>
-            </a>
+        <div class="conta-rodape">
+            <p>Já tem uma conta?</p>
+            <a href="{% url 'login' %}" class="conta-link">Fazer login <i class="bi bi-arrow-right"></i></a>
         </div>
     </div>
 </div>
+{% endblock %}
 
-<script>
-    function togglePassword(fieldId) {
-        const passwordInput = document.getElementById(fieldId);
-        const toggleIcon = passwordInput.parentNode.querySelector('.password-toggle i');
-        
-        if (passwordInput.type === 'password') {
-            passwordInput.type = 'text';
-            toggleIcon.className = 'bi bi-eye-slash';
-        } else {
-            passwordInput.type = 'password';
-            toggleIcon.className = 'bi bi-eye';
-        }
-    }
-
-    // Aplicar classes CSS aos campos do formulário
-    document.addEventListener('DOMContentLoaded', function() {
-        // Aplicar classe form-control a todos os campos de input
-        const inputs = document.querySelectorAll('input, select, textarea');
-        inputs.forEach(input => {
-            if (!input.classList.contains('form-control')) {
-                input.classList.add('form-control');
-            }
-            
-            // Adicionar placeholders personalizados
-            if (input.name === 'username') {
-                input.placeholder = 'Escolha um nome de usuário';
-            } else if (input.name === 'email') {
-                input.placeholder = 'seu@email.com';
-            } else if (input.name === 'password1') {
-                input.placeholder = 'Crie uma senha segura';
-            } else if (input.name === 'password2') {
-                input.placeholder = 'Digite a senha novamente';
-            }
-        });
-
-        // Foco automático no primeiro campo
-        const firstInput = document.querySelector('input:not([type="hidden"])');
-        if (firstInput) {
-            firstInput.focus();
-        }
-        
-        // Garantir que os botões de senha estejam sempre visíveis
-        const passwordToggles = document.querySelectorAll('.password-toggle');
-        passwordToggles.forEach(toggle => {
-            toggle.style.display = 'flex';
-            toggle.style.alignItems = 'center';
-            toggle.style.justifyContent = 'center';
-        });
-    });
-</script>
+{% block custom_js %}
+<script src="{% static 'js/contas.js' %}"></script>
 {% endblock %}
