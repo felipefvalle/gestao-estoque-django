@@ -485,17 +485,45 @@ class ExportarCsvTests(LoggedInTestCase):
 
 
 class LayoutConsistenteTests(TestCase):
-    """Nenhuma tela pode mudar fonte, fundo ou espaçamento global (isso alterava o header)."""
+    """Estilos ficam em static/css/: um <style> dentro de template já mudou fonte e cor do header."""
 
-    def test_templates_nao_redefinem_estilos_globais(self):
-        import re
+    def test_templates_nao_tem_bloco_style(self):
         from pathlib import Path
         from django.conf import settings
         pastas = [Path(settings.BASE_DIR) / 'templates', Path(__file__).parent / 'templates']
-        seletor_global = re.compile(r'(^|[}\s,])(\*|html|body)\s*\{', re.MULTILINE)
         for pasta in pastas:
             for arquivo in pasta.rglob('*.html'):
-                texto = arquivo.read_text(encoding='utf-8')
-                for estilo in re.findall(r'<style[^>]*>(.*?)</style>', texto, re.DOTALL):
-                    with self.subTest(template=str(arquivo.relative_to(pasta))):
-                        self.assertIsNone(seletor_global.search(estilo))
+                with self.subTest(template=str(arquivo.relative_to(pasta))):
+                    self.assertNotIn('<style', arquivo.read_text(encoding='utf-8'))
+
+
+class PainelInicialTests(TestCase):
+    def test_usuario_sem_permissao_ve_aviso_e_nenhum_atalho(self):
+        self.client.force_login(User.objects.create_user('novato'))
+        response = self.client.get(reverse('estoque:index'))
+        self.assertContains(response, 'Seu acesso ainda não foi liberado')
+        self.assertNotContains(response, reverse('estoque:categoria_list') + '" class="card-grupo')
+
+    def test_admin_ve_indicadores_e_atalhos(self):
+        self.client.force_login(User.objects.create_superuser('admin', 'admin@example.com', 'senha-forte-123'))
+        response = self.client.get(reverse('estoque:index'))
+        self.assertNotContains(response, 'Seu acesso ainda não foi liberado')
+        self.assertContains(response, 'Valor em estoque')
+        self.assertContains(response, reverse('estoque:tag_list') + '" class="card-grupo atalho')
+
+
+class ListasDeCategoriasETagsTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group
+        Categoria.objects.create(identificacao='Notebooks')
+        user = User.objects.create_user('consulta')
+        user.groups.add(Group.objects.get(name='Consulta'))
+        self.client.force_login(user)
+
+    def test_consulta_nao_ve_botoes_de_criar_editar_excluir(self):
+        response = self.client.get(reverse('estoque:categoria_list'))
+        self.assertContains(response, 'Notebooks')
+        self.assertNotContains(response, reverse('estoque:categoria_create'))
+        self.assertNotContains(response, '/editar/')
+        self.assertNotContains(response, '/deletar/')
+        self.assertNotContains(self.client.get(reverse('estoque:tag_list')), reverse('estoque:tag_create'))

@@ -1,0 +1,12 @@
+{% for message in messages %}
+<div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %} alert-dismissible fade show d-flex align-items-center mb-4" role="alert">
+    <i class="bi {% if message.tags == 'error' %}bi-exclamation-triangle-fill{% elif message.tags == 'success' %}bi-check-circle-fill{% else %}bi-info-circle-fill{% endif %} me-2" aria-hidden="true"></i>
+    <span>{{ message }}</span>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Fechar"></button>
+</div>
+{% endfor %}
+{% for erro in form.non_field_errors %}
+<div class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i><span>{{ erro }}</span>
+</div>
+{% endfor %}

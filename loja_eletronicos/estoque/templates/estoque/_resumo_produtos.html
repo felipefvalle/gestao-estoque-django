@@ -13,10 +13,10 @@
             <div class="indicador-valor">{{ resumo.unidades|intcomma }}</div>
         </div>
     </div>
-    <div class="col-12 col-lg">
+    <div class="col-12 col-lg-3">
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Valor em estoque</div>
-            <div class="indicador-valor">R$ {{ resumo.valor_total|floatformat:"2g" }}</div>
+            <div class="indicador-valor indicador-valor-dinheiro">R$ {{ resumo.valor_total|floatformat:"2g" }}</div>
         </div>
     </div>
     <div class="col-6 col-lg">

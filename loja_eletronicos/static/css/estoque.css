@@ -116,6 +116,8 @@
 .indicador { display: block; text-decoration: none; color: inherit; padding: 1.25rem; }
 .indicador-rotulo { color: var(--texto-suave); font-size: 0.85rem; }
 .indicador-valor { font-size: 2rem; font-weight: 700; color: #fff; line-height: 1.2; }
+/* Valor em reais numa linha só; diminui um pouco em telas médias para caber */
+.indicador-valor-dinheiro { white-space: nowrap; font-size: clamp(1.5rem, 2.2vw, 2rem); }
 .indicador-link:hover { border-color: var(--cor-primaria); color: inherit; }
 .indicador-alerta { border-color: rgba(255, 193, 7, 0.5); }
 .indicador-alerta .indicador-valor { color: var(--alerta); }
@@ -354,3 +356,40 @@
 .btn-movimento i { font-size: 1.2rem; }
 .btn-movimento:hover, .btn-movimento:focus-visible { color: #fff; filter: brightness(1.12); }
 .btn-movimento.btn-info { background: #2196f3; }
+
+/* ------------------------------------------------------------------
+   Cards de categoria e tag (_card_grupo.html)
+   ------------------------------------------------------------------ */
+.card-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 1.5rem;
+    background: var(--fundo-card);
+    border: 1px solid var(--borda-primaria);
+    border-radius: 16px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card-grupo:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 155, 62, 0.5);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+.card-grupo-topo { display: flex; align-items: center; gap: 0.9rem; }
+.card-grupo-icone { font-size: 1.8rem; color: var(--cor-primaria); flex-shrink: 0; }
+.card-grupo-titulo { flex: 1; min-width: 0; margin: 0; font-size: 1.2rem; font-weight: 600; }
+.card-grupo-titulo a { color: #fff; text-decoration: none; }
+.card-grupo-titulo a:hover { color: #ffb74d; }
+.card-grupo-contagem { flex-shrink: 0; }
+.card-grupo-descricao { flex: 1; margin: 0; color: var(--texto-suave); font-size: 0.95rem; line-height: 1.5; }
+.card-grupo .card-produto-acoes { margin-top: 0; }
+
+/* Ícone grande das telas vazias */
+.estado-vazio-icone { font-size: 3rem; color: var(--cor-primaria); }
+
+/* Atalhos do painel inicial (usam o visual de .card-grupo) */
+.atalho { color: inherit; text-decoration: none; }
+.atalho .card-grupo-titulo { color: #fff; }
+.atalho:hover { color: inherit; }
+.atalho:hover .card-grupo-titulo { color: #ffb74d; }
