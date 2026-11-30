@@ -42,7 +42,7 @@
         <div class="painel indicador h-100 mb-0">
             <div class="indicador-rotulo">Unidades sugeridas</div>
             <div class="indicador-valor">{{ total_unidades_sugeridas }}</div>
-            {% if custo_estimado %}
+            {% if custo_estimado and perms.estoque.ver_preco_custo %}
             <div class="indicador-detalhe">custo estimado: R$ {{ custo_estimado|floatformat:"2g" }}{% if sem_custo_na_reposicao %} ({{ sem_custo_na_reposicao }} sem custo){% endif %}</div>
             {% endif %}
         </div>
@@ -78,7 +78,7 @@
                     <th class="text-end">Saldo</th>
                     <th class="text-end">Mínimo</th>
                     <th class="text-end">Sugerido</th>
-                    <th class="text-end">Custo estimado</th>
+                    {% if perms.estoque.ver_preco_custo %}<th class="text-end">Custo estimado</th>{% endif %}
                     {% if perms.estoque.add_movimentacao %}<th></th>{% endif %}
                 </tr>
             </thead>
@@ -92,7 +92,9 @@
                     </td>
                     <td class="text-end texto-suave">{{ produto.estoque_minimo }}</td>
                     <td class="text-end fw-semibold">{{ produto.sugestao_reposicao }}</td>
+                    {% if perms.estoque.ver_preco_custo %}
                     <td class="text-end text-nowrap {% if not produto.custo %}texto-suave{% endif %}">{% if produto.custo %}R$ {{ produto.custo_reposicao|floatformat:"2g" }}{% else %}—{% endif %}</td>
+                    {% endif %}
                     {% if perms.estoque.add_movimentacao %}
                     <td class="text-end">
                         <a href="{% url 'estoque:movimentacao_create' %}?produto={{ produto.pk }}&tipo=ENTRADA" class="btn btn-sm btn-success" title="Registrar entrada">

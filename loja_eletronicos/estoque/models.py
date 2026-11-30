@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
@@ -98,6 +100,28 @@ class ProdutoQuerySet(models.QuerySet):
 
     def sem_custo(self):
         return self.filter(custo=0)
+
+    # Fração mínima do valor do estoque (a preço de venda) que precisa ter custo
+    # para o total a preço de custo ser destacado. Abaixo disso ele seria enganoso.
+    COBERTURA_MINIMA_CUSTO = Decimal('0.9')
+
+    def valores_em_estoque(self):
+        """Valores do estoque e se o total a preço de custo é confiável o bastante para destaque.
+
+        cobertura = valor de venda dos produtos COM custo ÷ valor de venda total.
+        Mede pelo valor, não pela contagem: um único produto caro sem custo
+        deixa o total de custo incompleto mesmo que todos os outros tenham custo.
+        """
+        venda = self.valor_total()
+        venda_com_custo = self.exclude(custo=0)._soma_saldo_vezes('preco')
+        cobertura = (Decimal(venda_com_custo) / Decimal(venda)) if venda else Decimal('0')
+        return {
+            'venda': venda,
+            'custo': self.custo_total(),
+            'sem_custo': self.sem_custo().count(),
+            'cobertura': cobertura,
+            'destacar_custo': cobertura >= self.COBERTURA_MINIMA_CUSTO,
+        }
 
     def _soma_saldo_vezes(self, campo):
         total = self.aggregate(
@@ -242,8 +266,8 @@ class Produto(models.Model):
 
     @property
     def margem(self):
-        """Lucro por unidade (venda − custo), ou None se o custo não foi informado."""
-        return self.preco - self.custo if self.custo else None
+        """Lucro por unidade (venda − custo), ou None sem custo ou sem preço de venda."""
+        return self.preco - self.custo if self.custo and self.preco else None
 
     @property
     def margem_percentual(self):
@@ -269,6 +293,9 @@ class Produto(models.Model):
         verbose_name = "Produto"
         verbose_name_plural = "Produtos"
         ordering = ['nome']
+        permissions = [
+            ('ver_preco_custo', 'Pode ver o preço de custo, a margem e o valor a preço de custo'),
+        ]
         constraints = [
             models.CheckConstraint(condition=models.Q(estoque__gte=0), name='produto_estoque_nao_negativo'),
             models.CheckConstraint(condition=models.Q(preco__gte=0), name='produto_preco_nao_negativo'),
@@ -302,6 +329,10 @@ class Movimentacao(models.Model):
         Fornecedor, on_delete=models.PROTECT, null=True, blank=True,
         related_name='movimentacoes', verbose_name="Fornecedor",
     )
+    custo_unitario = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Custo unitário",
+        help_text="Só em entradas: quanto custou cada unidade. Atualiza o custo médio do produto.",
+    )
     motivo = models.CharField(max_length=255, blank=True, verbose_name="Motivo / observação")
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -324,4 +355,12 @@ class Movimentacao(models.Model):
         indexes = [models.Index(fields=['produto', '-data'])]
         constraints = [
             models.CheckConstraint(condition=models.Q(quantidade__gt=0), name='movimentacao_quantidade_positiva'),
+            models.CheckConstraint(
+                condition=models.Q(custo_unitario__isnull=True) | models.Q(custo_unitario__gt=0),
+                name='movimentacao_custo_unitario_positivo',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(custo_unitario__isnull=True) | models.Q(tipo='ENTRADA'),
+                name='movimentacao_custo_so_em_entrada',
+            ),
         ]

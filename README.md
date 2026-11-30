@@ -7,7 +7,7 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
 ## O que o sistema faz
 
 - **Produtos** com SKU único, código de barras (EAN) opcional, preço de venda,
-  preço de custo (opcional, mostra a margem), categoria,
+  preço de custo (opcional, mostra a margem em R$ e %), categoria,
   tags, imagem e **estoque mínimo**. Visualização em cards ou em lista, com busca
   por nome/SKU/código de barras, filtros por categoria e "só em alerta", e
   ordenação clicando no cabeçalho da tabela (produto, categoria, preço, saldo, mínimo).
@@ -15,13 +15,19 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
   - o saldo **só muda por movimentação** (o formulário do produto não altera o saldo);
   - **o saldo nunca fica negativo**: saída maior que o saldo é recusada;
   - **toda alteração gera histórico** com saldo anterior/posterior, usuário,
-    fornecedor (nas entradas), motivo e data/hora; o histórico não pode ser editado
+    fornecedor e custo unitário (nas entradas), motivo e data/hora; o histórico não pode ser editado
     nem apagado, e produtos com histórico não podem ser excluídos;
   - **alteração atômica e segura contra concorrência**: transação + bloqueio da
-    linha do produto (veja [Regras de estoque](#regras-de-estoque)).
+    linha do produto (veja [Regras de estoque](#regras-de-estoque));
+  - **custo médio ponderado**: uma entrada com custo unitário atualiza o preço de
+    custo do produto (veja [Regras de estoque](#regras-de-estoque)).
 - **Alerta de estoque mínimo**: o painel inicial mostra indicadores (incluindo o
-  valor em estoque a preço de custo, com o valor de venda ao lado), os produtos em alerta e as últimas movimentações; cards e
+  valor em estoque), os produtos em alerta e as últimas movimentações; cards e
   tabela destacam produtos em alerta.
+- **Valor em estoque**: o valor a preço de custo só é destacado quando os produtos
+  com custo cobrem pelo menos 90% do valor do estoque (a preço de venda). Abaixo
+  disso, o destaque é o valor de venda, e o custo aparece como "parcial", junto com
+  o aviso de quantos produtos estão sem custo.
 - **Reposição**: página com os produtos disponíveis em alerta, agrupados pelo
   fornecedor principal, com a quantidade sugerida (o que falta para chegar ao dobro
   do estoque mínimo). Pode ser exportada como pedido em CSV.
@@ -118,7 +124,7 @@ automaticamente:
 | Grupo | O que pode fazer |
 |---|---|
 | **Estoquista** | Cadastrar/editar/excluir produtos, categorias, tags e fornecedores; registrar movimentações. Não altera nem apaga o histórico. |
-| **Consulta** | Somente visualizar. |
+| **Consulta** | Somente visualizar. Não vê preço de custo, margem nem valor a preço de custo (telas e CSV). |
 
 Também é possível dar permissões individuais pelo admin.
 
@@ -129,8 +135,9 @@ cd loja_eletronicos
 python manage.py test
 ```
 
-São 60 testes cobrindo regras de estoque (saldo negativo, histórico, ajuste,
-concorrência com várias threads), permissões, validações, telas e regressões dos
+São 130 testes cobrindo regras de estoque (saldo negativo, histórico, ajuste,
+concorrência com várias threads), custo médio ponderado, permissões (incluindo quem
+pode ver o custo), validações, telas e regressões dos
 bugs corrigidos. Os testes usam um banco temporário em arquivo
 (`test_db.sqlite3`, criado e apagado automaticamente) para permitir o teste de
 concorrência.
@@ -162,7 +169,11 @@ Toda alteração de saldo passa por `estoque.services.registrar_movimentacao()`:
    - **Saída**: subtrai; se faltar saldo, lança `EstoqueInsuficiente` e nada é gravado.
    - **Ajuste de inventário**: a quantidade informada é o **novo saldo contado**
      (motivo obrigatório).
-4. Atualiza o saldo e grava a `Movimentacao` com saldo anterior e posterior.
+4. Em entradas com custo unitário, recalcula o preço de custo pelo custo médio ponderado:
+   `(saldo_anterior × custo_atual + quantidade × custo_entrada) / (saldo_anterior + quantidade)`.
+   Se o produto não tinha custo ou o saldo anterior era 0, vale o custo da entrada.
+   Saídas e ajustes não mudam o custo.
+5. Atualiza o saldo e grava a `Movimentacao` com saldo anterior e posterior.
 
 Além disso, o banco tem restrições `CHECK` (saldo ≥ 0, preço ≥ 0, quantidade > 0).
 

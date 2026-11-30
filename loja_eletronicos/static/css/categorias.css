@@ -49,12 +49,10 @@
     text-decoration: none;
     display: inline-flex;
     align-items: center;
-    transition: all 0.3s ease;
     box-shadow: 0 4px 15px rgba(255, 155, 62, 0.3);
 }
 
 .btn-add-category:hover {
-    transform: translateY(-2px);
     box-shadow: 0 8px 25px rgba(255, 155, 62, 0.4);
     color: white;
 }
@@ -64,7 +62,6 @@
     background: var(--bg-card);
     border: 1px solid var(--primary-border);
     border-radius: 16px;
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     height: 100%;
     overflow: hidden;
     position: relative;
@@ -87,7 +84,6 @@
 }
 
 .category-card:hover {
-    transform: translateY(-8px) scale(1.02);
     box-shadow: 0 20px 40px rgba(255, 155, 62, 0.15);
     border-color: rgba(255, 155, 62, 0.4);
 }
@@ -165,25 +161,9 @@
     justify-content: center;
     gap: 0.4rem;
     cursor: pointer;
-    transition: all 0.3s ease;
     text-decoration: none;
     position: relative;
     overflow: hidden;
-}
-
-.btn-category-action::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-    transition: left 0.5s;
-}
-
-.btn-category-action:hover::before {
-    left: 100%;
 }
 
 .btn-view {
@@ -196,7 +176,6 @@
     background: rgba(33, 150, 243, 0.25);
     border-color: rgba(33, 150, 243, 0.6);
     color: #64b5f6;
-    transform: translateY(-2px);
 }
 
 .btn-edit {
@@ -209,7 +188,6 @@
     background: rgba(255, 193, 7, 0.25);
     border-color: rgba(255, 193, 7, 0.6);
     color: #ffd54f;
-    transform: translateY(-2px);
 }
 
 .btn-delete {
@@ -222,7 +200,6 @@
     background: rgba(244, 67, 54, 0.25);
     border-color: rgba(244, 67, 54, 0.6);
     color: #ef5350;
-    transform: translateY(-2px);
 }
 
 /* Estado vazio */
@@ -239,13 +216,6 @@
     font-size: 5rem;
     color: rgba(255,155,62,0.3);
     margin-bottom: 1.5rem;
-    animation: bounce 2s infinite;
-}
-
-@keyframes bounce {
-    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
-    40% { transform: translateY(-10px); }
-    60% { transform: translateY(-5px); }
 }
 
 /* Contador de categorias */
@@ -261,27 +231,6 @@
     gap: 0.5rem;
     margin-top: 2rem;
 }
-
-/* Animações de entrada */
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.category-card {
-    animation: fadeInUp 0.6s ease-out;
-}
-
-.category-card:nth-child(1) { animation-delay: 0.1s; }
-.category-card:nth-child(2) { animation-delay: 0.2s; }
-.category-card:nth-child(3) { animation-delay: 0.3s; }
-.category-card:nth-child(4) { animation-delay: 0.4s; }
 
 /* Responsivo */
 @media (max-width: 768px) {

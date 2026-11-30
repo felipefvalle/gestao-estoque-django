@@ -39,7 +39,7 @@
         </div>
     </div>
     <div class="col-12 col-lg-3">
-        {% include 'estoque/_card_valor_estoque.html' with custo=custo_estoque venda=valor_estoque sem_custo=produtos_sem_custo %}
+        {% include 'estoque/_card_valor_estoque.html' with valores=valores_estoque %}
     </div>
     <div class="col-6 col-lg">
         <a href="{% url 'estoque:reposicao' %}" class="painel indicador indicador-link h-100 mb-0 {% if total_em_alerta %}indicador-alerta{% endif %}">

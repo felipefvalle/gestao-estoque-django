@@ -475,7 +475,7 @@ class ExportarCsvTests(LoggedInTestCase):
         registrar_movimentacao(self.mouse, Movimentacao.SAIDA, 3, usuario=self.user, motivo='Venda')
         linhas = self._linhas(self.client.get(reverse('estoque:movimentacao_exportar_csv') + '?tipo=SAIDA'))
         self.assertEqual(len(linhas), 2)
-        self.assertTrue(linhas[1].endswith(';CSV-1;Mouse;Saída;3;10;7;-3;;admin;Venda'), linhas[1])
+        self.assertTrue(linhas[1].endswith(';CSV-1;Mouse;Saída;3;10;7;-3;;;admin;Venda'), linhas[1])
 
     def test_exportar_exige_permissao(self):
         self.client.force_login(User.objects.create_user('sem-acesso'))
@@ -729,13 +729,13 @@ class PrecoDeCustoTests(LoggedInTestCase):
         self.assertEqual(Produto.objects.custo_total(), Decimal('300'))
         self.assertEqual(Produto.objects.sem_custo().count(), 1)
 
-    def test_painel_mostra_custo_como_principal_e_avisa_quem_esta_sem_custo(self):
+    def test_painel_com_custo_parcial_destaca_a_venda_e_avisa_quem_esta_sem_custo(self):
         self._produto('C-1', '100', '60', 5)   # custo 300, venda 500
-        self._produto('C-2', '50', '0', 2)     # venda 100
+        self._produto('C-2', '50', '0', 2)     # venda 100: só 83% do valor tem custo
         response = self.client.get(reverse('estoque:index'))
-        self.assertContains(response, 'Valor em estoque (custo)')
-        self.assertContains(response, 'R$ 300,00')
-        self.assertContains(response, 'a preço de venda: R$ 600,00')
+        self.assertContains(response, 'Valor em estoque (venda)')
+        self.assertContains(response, 'R$ 600,00')
+        self.assertContains(response, 'a preço de custo: R$ 300,00 (parcial)')
         self.assertContains(response, '1 produto sem preço de custo')
 
     def test_sem_nenhum_custo_o_painel_mostra_o_valor_de_venda(self):

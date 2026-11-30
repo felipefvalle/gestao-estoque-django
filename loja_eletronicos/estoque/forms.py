@@ -17,8 +17,11 @@ class ProdutoForm(forms.ModelForm):
         model = Produto
         fields = CAMPOS_PRODUTO
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # Quem não pode ver o custo também não o vê nem altera aqui (o valor salvo é mantido).
+        if usuario is not None and not usuario.has_perm('estoque.ver_preco_custo'):
+            del self.fields['custo']
         # Só fornecedores ativos, mas sem perder o atual caso ele tenha sido desativado.
         ativos = Q(ativo=True)
         if self.instance.fornecedor_id:
@@ -27,7 +30,8 @@ class ProdutoForm(forms.ModelForm):
         self.fields['fornecedor'].empty_label = 'Nenhum'
         self.fields['categoria'].empty_label = 'Nenhuma'
         # Custo é opcional: em branco vale 0 ("ainda não informado").
-        self.fields['custo'].required = False
+        if 'custo' in self.fields:
+            self.fields['custo'].required = False
 
     def clean_custo(self):
         from decimal import Decimal
@@ -60,11 +64,15 @@ class MovimentacaoForm(forms.ModelForm):
 
     class Meta:
         model = Movimentacao
-        fields = ['produto', 'tipo', 'quantidade', 'fornecedor', 'motivo']
+        fields = ['produto', 'tipo', 'quantidade', 'fornecedor', 'custo_unitario', 'motivo']
         widgets = {'tipo': forms.RadioSelect(attrs={'class': 'btn-check'})}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if usuario is not None and not usuario.has_perm('estoque.ver_preco_custo'):
+            del self.fields['custo_unitario']
+        else:
+            self.fields['custo_unitario'].help_text = 'Opcional, só em entradas. Atualiza o custo médio do produto.'
         self.fields['tipo'].choices = Movimentacao.TIPOS  # sem a opção vazia
         self.fields['produto'].queryset = Produto.objects.order_by('nome')
         self.fields['produto'].label_from_instance = lambda p: f'{p.sku} - {p.nome} (saldo: {p.estoque})'
@@ -79,6 +87,12 @@ class MovimentacaoForm(forms.ModelForm):
             self.add_error('fornecedor', 'Fornecedor só pode ser informado em entradas.')
         if tipo in (Movimentacao.ENTRADA, Movimentacao.SAIDA) and quantidade == 0:
             self.add_error('quantidade', 'A quantidade deve ser maior que zero.')
+        custo = dados.get('custo_unitario')
+        if custo is not None:
+            if tipo != Movimentacao.ENTRADA:
+                self.add_error('custo_unitario', 'Custo unitário só pode ser informado em entradas.')
+            elif custo <= 0:
+                self.add_error('custo_unitario', 'O custo unitário deve ser maior que zero.')
         if tipo == Movimentacao.AJUSTE and not dados.get('motivo'):
             self.add_error('motivo', 'Informe o motivo do ajuste (ex.: inventário, avaria, perda).')
         return dados

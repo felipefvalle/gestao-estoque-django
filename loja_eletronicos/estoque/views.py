@@ -19,7 +19,19 @@ from .models import Categoria, Fornecedor, Movimentacao, Produto, Tag
 from .services import registrar_movimentacao
 
 
-def _resumo_produtos(produtos):
+def pode_ver_custo(user):
+    return user.has_perm('estoque.ver_preco_custo')
+
+
+def _valores_em_estoque(produtos, user):
+    """Valores do card "Valor em estoque". Sem permissão de custo, só o valor de venda sai daqui."""
+    valores = produtos.valores_em_estoque()
+    if not pode_ver_custo(user):
+        valores = {'venda': valores['venda'], 'custo': None, 'sem_custo': 0, 'destacar_custo': False}
+    return valores
+
+
+def _resumo_produtos(produtos, user):
     """Indicadores de um conjunto de produtos, calculados no banco."""
     agregado = produtos.aggregate(total=Count('id'), unidades=Sum('estoque'), preco_medio=Avg('preco'))
     return {
@@ -27,9 +39,7 @@ def _resumo_produtos(produtos):
         'unidades': agregado['unidades'] or 0,
         'preco_medio': agregado['preco_medio'],
         'em_alerta': produtos.em_alerta().count(),
-        'valor_total': produtos.valor_total(),
-        'custo_total': produtos.custo_total(),
-        'sem_custo': produtos.sem_custo().count(),
+        'valores': _valores_em_estoque(produtos, user),
     }
 
 
@@ -53,9 +63,7 @@ def index(request):
         context.update({
             'total_produtos': produtos.count(),
             'total_unidades': produtos.aggregate(total=Sum('estoque'))['total'] or 0,
-            'valor_estoque': produtos.valor_total(),
-            'custo_estoque': produtos.custo_total(),
-            'produtos_sem_custo': produtos.sem_custo().count(),
+            'valores_estoque': _valores_em_estoque(produtos, user),
             'total_em_alerta': em_alerta.count(),
             'total_sem_estoque': produtos.filter(estoque=0).count(),
             'produtos_em_alerta': em_alerta.select_related('categoria').order_by('estoque', 'nome')[:8],
@@ -142,17 +150,27 @@ class ProdutoExportarCsvView(PermissionRequiredMixin, ProdutoFiltroMixin, ListVi
 
     def get(self, request, *args, **kwargs):
         produtos = self.get_queryset().prefetch_related('tag')
-        return resposta_csv(
-            'produtos',
-            ['SKU', 'Código de barras', 'Nome', 'Categoria', 'Fornecedor principal', 'Tags', 'Preço',
-             'Custo', 'Margem (%)', 'Saldo', 'Estoque mínimo', 'Em alerta', 'Valor em estoque (venda)',
-             'Valor em estoque (custo)', 'Disponível', 'Atualizado em'],
-            ([p.sku, p.codigo_barras, p.nome, p.categoria, p.fornecedor,
-              ', '.join(t.identificacao for t in p.tag.all()), p.preco, p.custo or None,
-              p.margem_percentual.quantize(Decimal('0.1')) if p.margem_percentual is not None else None,
-              p.estoque, p.estoque_minimo, p.em_alerta, p.valor_em_estoque,
-              p.custo_em_estoque if p.custo else None, p.disponivel, p.data_atualizacao] for p in produtos),
-        )
+        com_custo = pode_ver_custo(request.user)
+        cabecalho = ['SKU', 'Código de barras', 'Nome', 'Categoria', 'Fornecedor principal', 'Tags', 'Preço']
+        if com_custo:
+            cabecalho += ['Custo', 'Margem (%)']
+        cabecalho += ['Saldo', 'Estoque mínimo', 'Em alerta', 'Valor em estoque (venda)']
+        if com_custo:
+            cabecalho += ['Valor em estoque (custo)']
+        cabecalho += ['Disponível', 'Atualizado em']
+
+        def linha(p):
+            valores = [p.sku, p.codigo_barras, p.nome, p.categoria, p.fornecedor,
+                       ', '.join(t.identificacao for t in p.tag.all()), p.preco]
+            if com_custo:
+                valores += [p.custo or None,
+                            p.margem_percentual.quantize(Decimal('0.1')) if p.margem_percentual is not None else None]
+            valores += [p.estoque, p.estoque_minimo, p.em_alerta, p.valor_em_estoque]
+            if com_custo:
+                valores += [p.custo_em_estoque if p.custo else None]
+            return valores + [p.disponivel, p.data_atualizacao]
+
+        return resposta_csv('produtos', cabecalho, (linha(p) for p in produtos))
 
 
 class ProdutoDetailView(PermissionRequiredMixin, DetailView):
@@ -167,7 +185,16 @@ class ProdutoDetailView(PermissionRequiredMixin, DetailView):
         return context
 
 
-class ProdutoCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+class ComUsuarioNoFormMixin:
+    """Entrega o usuário ao formulário (para esconder campos de custo de quem não pode vê-los)."""
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['usuario'] = self.request.user
+        return kwargs
+
+
+class ProdutoCreateView(PermissionRequiredMixin, SuccessMessageMixin, ComUsuarioNoFormMixin, CreateView):
     permission_required = 'estoque.add_produto'
     success_message = 'Produto "%(nome)s" cadastrado com sucesso.'
     model = Produto
@@ -197,7 +224,7 @@ class ProdutoCreateView(PermissionRequiredMixin, SuccessMessageMixin, CreateView
         return context
 
 
-class ProdutoUpdateView(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+class ProdutoUpdateView(PermissionRequiredMixin, SuccessMessageMixin, ComUsuarioNoFormMixin, UpdateView):
     permission_required = 'estoque.change_produto'
     success_message = 'Produto "%(nome)s" atualizado.'
     model = Produto
@@ -264,7 +291,7 @@ class CategoriaDetailView(PermissionRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         produtos = self.object.produtos.select_related('categoria').order_by('nome')
         context['produtos'] = produtos
-        context['resumo'] = _resumo_produtos(produtos)
+        context['resumo'] = _resumo_produtos(produtos, self.request.user)
         return context
 
 
@@ -331,7 +358,7 @@ class TagDetailView(PermissionRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         produtos = self.object.produtos.select_related('categoria').order_by('nome')
         context['produtos'] = produtos
-        context['resumo'] = _resumo_produtos(produtos)
+        context['resumo'] = _resumo_produtos(produtos, self.request.user)
         return context
 
 
@@ -419,17 +446,21 @@ class MovimentacaoExportarCsvView(MovimentacaoListView):
     """Baixa o histórico em CSV, com os mesmos filtros da tela (sem paginação)."""
 
     def get(self, request, *args, **kwargs):
+        com_custo = pode_ver_custo(request.user)
         return resposta_csv(
             'movimentacoes',
-            ['Data', 'SKU', 'Produto', 'Tipo', 'Quantidade', 'Saldo anterior', 'Saldo posterior',
-             'Variação', 'Fornecedor', 'Usuário', 'Motivo'],
+            ['Data', 'SKU', 'Produto', 'Tipo', 'Quantidade', 'Saldo anterior', 'Saldo posterior', 'Variação']
+            + (['Custo unitário'] if com_custo else [])
+            + ['Fornecedor', 'Usuário', 'Motivo'],
             ([m.data, m.produto.sku, m.produto.nome, m.get_tipo_display(), m.quantidade, m.saldo_anterior,
-              m.saldo_posterior, m.variacao, m.fornecedor, m.usuario, m.motivo]
+              m.saldo_posterior, m.variacao]
+             + ([m.custo_unitario] if com_custo else [])
+             + [m.fornecedor, m.usuario, m.motivo]
              for m in self.get_queryset().iterator()),
         )
 
 
-class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
+class MovimentacaoCreateView(PermissionRequiredMixin, ComUsuarioNoFormMixin, CreateView):
     """Registra entrada, saída ou ajuste. O saldo é alterado pelo serviço, nunca direto."""
     permission_required = 'estoque.add_movimentacao'
     model = Movimentacao
@@ -456,6 +487,7 @@ class MovimentacaoCreateView(PermissionRequiredMixin, CreateView):
             mov = registrar_movimentacao(
                 dados['produto'], dados['tipo'], dados['quantidade'],
                 usuario=self.request.user, motivo=dados['motivo'], fornecedor=dados['fornecedor'],
+                custo_unitario=dados.get('custo_unitario'),
             )
         except ValidationError as erro:
             form.add_error(None, erro)
@@ -574,8 +606,9 @@ class ReposicaoView(PermissionRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         produtos = context['produtos']
         context['total_unidades_sugeridas'] = sum(p.sugestao_reposicao for p in produtos)
-        context['custo_estimado'] = sum(p.custo_reposicao or 0 for p in produtos)
-        context['sem_custo_na_reposicao'] = sum(1 for p in produtos if not p.custo)
+        if pode_ver_custo(self.request.user):
+            context['custo_estimado'] = sum(p.custo_reposicao or 0 for p in produtos)
+            context['sem_custo_na_reposicao'] = sum(1 for p in produtos if not p.custo)
         context['total_sem_estoque'] = sum(1 for p in produtos if p.estoque == 0)
         context['indisponiveis_em_alerta'] = Produto.objects.em_alerta().filter(disponivel=False).count()
         return context
@@ -583,13 +616,14 @@ class ReposicaoView(PermissionRequiredMixin, ListView):
 
 class ReposicaoExportarCsvView(ReposicaoView):
     def get(self, request, *args, **kwargs):
+        com_custo = pode_ver_custo(request.user)
         return resposta_csv(
             'reposicao',
             ['Fornecedor', 'Telefone', 'E-mail', 'SKU', 'Código de barras', 'Produto', 'Saldo',
-             'Estoque mínimo', 'Quantidade sugerida', 'Custo unitário', 'Custo estimado'],
+             'Estoque mínimo', 'Quantidade sugerida'] + (['Custo unitário', 'Custo estimado'] if com_custo else []),
             ([p.fornecedor or 'Sem fornecedor', p.fornecedor.telefone if p.fornecedor else '',
               p.fornecedor.email if p.fornecedor else '', p.sku, p.codigo_barras, p.nome, p.estoque,
-              p.estoque_minimo, p.sugestao_reposicao, p.custo or None, p.custo_reposicao]
+              p.estoque_minimo, p.sugestao_reposicao] + ([p.custo or None, p.custo_reposicao] if com_custo else [])
              for p in self.get_queryset()),
         )
 

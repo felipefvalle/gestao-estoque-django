@@ -14,7 +14,8 @@ TAMANHO_MAXIMO_MB = 5
 
 def imagens_protegidas():
     from .management.commands.popular_demo import PRODUTOS
-    return {imagem for _, _, _, _, imagem, *_ in PRODUTOS if imagem}
+    # Mesma ordem de colunas do popular_demo: sku, nome, categoria, preço, custo, imagem, ...
+    return {imagem for _, _, _, _, _, imagem, *_ in PRODUTOS if imagem}
 
 
 def imagens_em_uso():
