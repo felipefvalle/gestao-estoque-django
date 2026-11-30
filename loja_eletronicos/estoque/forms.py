@@ -5,7 +5,7 @@ from .imagens import TAMANHO_MAXIMO_MB
 from .models import Categoria, Fornecedor, Movimentacao, Produto
 
 CAMPOS_PRODUTO = [
-    'sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'estoque_minimo',
+    'sku', 'codigo_barras', 'nome', 'descricao', 'preco', 'custo', 'estoque_minimo',
     'disponivel', 'imagem', 'categoria', 'fornecedor', 'tag',
 ]
 
@@ -24,6 +24,14 @@ class ProdutoForm(forms.ModelForm):
         if self.instance.fornecedor_id:
             ativos |= Q(pk=self.instance.fornecedor_id)
         self.fields['fornecedor'].queryset = Fornecedor.objects.filter(ativos)
+        self.fields['fornecedor'].empty_label = 'Nenhum'
+        self.fields['categoria'].empty_label = 'Nenhuma'
+        # Custo é opcional: em branco vale 0 ("ainda não informado").
+        self.fields['custo'].required = False
+
+    def clean_custo(self):
+        from decimal import Decimal
+        return self.cleaned_data.get('custo') or Decimal('0')
 
     def clean_sku(self):
         return self.cleaned_data['sku'].strip().upper()

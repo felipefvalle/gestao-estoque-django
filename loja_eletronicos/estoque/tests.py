@@ -441,8 +441,8 @@ class ReposicaoTests(LoggedInTestCase):
     def test_csv_da_reposicao(self):
         response = self.client.get(reverse('estoque:reposicao_exportar_csv'))
         linhas = response.content.decode('utf-8-sig').splitlines()
-        self.assertEqual(linhas[1], 'Alfa;(11) 1111-1111;;R-1;;Zerado;0;5;10')
-        self.assertEqual(linhas[2], 'Sem fornecedor;;;R-2;;Baixo;3;5;7')
+        self.assertEqual(linhas[1], 'Alfa;(11) 1111-1111;;R-1;;Zerado;0;5;10;;')
+        self.assertEqual(linhas[2], 'Sem fornecedor;;;R-2;;Baixo;3;5;7;;')
 
 
 class ExportarCsvTests(LoggedInTestCase):
@@ -460,7 +460,7 @@ class ExportarCsvTests(LoggedInTestCase):
     def test_produtos_respeitam_o_filtro_e_usam_virgula_decimal(self):
         linhas = self._linhas(self.client.get(reverse('estoque:produto_exportar_csv') + '?q=mouse'))
         self.assertEqual(len(linhas), 2)
-        self.assertIn('CSV-1;;Mouse;;;;89,90;0;0;Sim;0,00;Sim;', linhas[1])
+        self.assertIn('CSV-1;;Mouse;;;;89,90;;;0;0;Sim;0,00;;Sim;', linhas[1])  # sem custo: colunas vazias
 
     def test_texto_que_parece_formula_e_neutralizado(self):
         import csv
@@ -709,3 +709,62 @@ class RelatorioSaidasTests(LoggedInTestCase):
     def test_exige_permissao_de_ver_movimentacoes(self):
         self.client.force_login(User.objects.create_user('sem-acesso'))
         self.assertEqual(self.client.get(reverse('estoque:relatorio_saidas')).status_code, 403)
+
+
+class PrecoDeCustoTests(LoggedInTestCase):
+    def _produto(self, sku, preco, custo, saldo):
+        p = Produto.objects.create(sku=sku, nome=sku, preco=Decimal(preco), custo=Decimal(custo))
+        Produto.objects.filter(pk=p.pk).update(estoque=saldo)
+        p.refresh_from_db()
+        return p
+
+    def test_margem_e_valores(self):
+        p = self._produto('C-1', '100', '60', 5)
+        self.assertEqual(p.margem, Decimal('40'))
+        self.assertEqual(p.margem_percentual, Decimal('40'))
+        self.assertEqual(p.custo_em_estoque, Decimal('300'))
+        sem_custo = self._produto('C-2', '50', '0', 2)
+        self.assertIsNone(sem_custo.margem)
+        self.assertIsNone(sem_custo.margem_percentual)
+        self.assertEqual(Produto.objects.custo_total(), Decimal('300'))
+        self.assertEqual(Produto.objects.sem_custo().count(), 1)
+
+    def test_painel_mostra_custo_como_principal_e_avisa_quem_esta_sem_custo(self):
+        self._produto('C-1', '100', '60', 5)   # custo 300, venda 500
+        self._produto('C-2', '50', '0', 2)     # venda 100
+        response = self.client.get(reverse('estoque:index'))
+        self.assertContains(response, 'Valor em estoque (custo)')
+        self.assertContains(response, 'R$ 300,00')
+        self.assertContains(response, 'a preço de venda: R$ 600,00')
+        self.assertContains(response, '1 produto sem preço de custo')
+
+    def test_sem_nenhum_custo_o_painel_mostra_o_valor_de_venda(self):
+        self._produto('C-3', '10', '0', 4)
+        response = self.client.get(reverse('estoque:index'))
+        self.assertContains(response, 'Valor em estoque (venda)')
+        self.assertContains(response, 'R$ 40,00')
+
+    def test_custo_em_branco_no_formulario_vale_zero(self):
+        response = self.client.post(reverse('estoque:produto_create'), {
+            'sku': 'C-4', 'nome': 'Cabo', 'descricao': 'x', 'preco': '10', 'custo': '', 'estoque_minimo': '0',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Produto.objects.get(sku='C-4').custo, 0)
+
+    def test_custo_negativo_e_recusado(self):
+        response = self.client.post(reverse('estoque:produto_create'), {
+            'sku': 'C-5', 'nome': 'Cabo', 'descricao': 'x', 'preco': '10', 'custo': '-1', 'estoque_minimo': '0',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Produto.objects.filter(sku='C-5').exists())
+
+    def test_reposicao_estima_o_custo_do_pedido(self):
+        self._produto('C-6', '100', '25', 0).__class__.objects.filter(sku='C-6').update(estoque_minimo=2)
+        response = self.client.get(reverse('estoque:reposicao'))
+        self.assertEqual(response.context['custo_estimado'], Decimal('100'))  # sugere 4 × R$ 25
+        self.assertContains(response, 'R$ 100,00')
+
+    def test_detalhe_mostra_margem(self):
+        p = self._produto('C-7', '200', '150', 1)
+        response = self.client.get(reverse('estoque:produto_detail', args=[p.pk]))
+        self.assertContains(response, 'margem: R$ 50,00 (25,0%)')

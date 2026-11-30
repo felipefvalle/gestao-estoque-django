@@ -49,6 +49,7 @@ class Command(BaseCommand):
                 'categoria': Categoria.objects.get_or_create(identificacao=categoria)[0],
                 'fornecedor': fornecedor,
                 'preco': Decimal(preco),
+                'custo': (Decimal(preco) * Decimal('0.7')).quantize(Decimal('0.01')),  # margem de 30%
                 'imagem': imagem or None,
                 'estoque_minimo': minimo,
                 'descricao': f'{nome} (produto de demonstração).',

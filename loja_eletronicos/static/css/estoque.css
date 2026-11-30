@@ -117,6 +117,7 @@
 .indicador-rotulo { color: var(--texto-suave); font-size: 0.85rem; }
 .indicador-valor { font-size: 2rem; font-weight: 700; color: #fff; line-height: 1.2; }
 /* Valor em reais numa linha só; diminui um pouco em telas médias para caber */
+.indicador-detalhe { font-size: 0.8rem; color: var(--texto-suave); margin-top: 0.35rem; }
 .indicador-valor-dinheiro { white-space: nowrap; font-size: clamp(1.5rem, 2.2vw, 2rem); }
 .indicador-link:hover { border-color: var(--cor-primaria); color: inherit; }
 .indicador-alerta { border-color: rgba(255, 193, 7, 0.5); }

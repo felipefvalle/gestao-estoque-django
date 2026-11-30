@@ -40,18 +40,23 @@
         </div>
 
         <div class="row mb-3">
-            <div class="col-md-4">
-                <label for="{{ form.preco.id_for_label }}" class="form-label">Preço (R$)</label>
+            <div class="col-md">
+                <label for="{{ form.preco.id_for_label }}" class="form-label">Preço de venda</label>
                 {% render_field form.preco class="form-control" placeholder="0,00" min="0" %}
                 {% for erro in form.preco.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
             </div>
-            <div class="col-md-4">
+            <div class="col-md">
+                <label for="{{ form.custo.id_for_label }}" class="form-label">Preço de custo</label>
+                {% render_field form.custo class="form-control" placeholder="0,00" min="0" %}
+                {% for erro in form.custo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+            </div>
+            <div class="col-md">
                 <label for="{{ form.estoque_minimo.id_for_label }}" class="form-label">Estoque mínimo</label>
                 {% render_field form.estoque_minimo class="form-control" min="0" %}
                 {% for erro in form.estoque_minimo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
             </div>
             {% if form.estoque_inicial %}
-            <div class="col-md-4">
+            <div class="col-md">
                 <label for="{{ form.estoque_inicial.id_for_label }}" class="form-label">Saldo inicial</label>
                 {% render_field form.estoque_inicial class="form-control" min="0" %}
                 <div class="form-text">Gera uma entrada no histórico.</div>

@@ -48,9 +48,22 @@
             <section class="produto-detalhe-info mb-4">
                 <dl class="row g-3 mb-0">
                     <div class="col-md-6">
-                        <dt>Preço</dt>
+                        <dt>Preço de venda</dt>
                         <dd class="produto-detalhe-preco" itemprop="price">
                             R$ {{ produto.preco|floatformat:"2g" }}
+                        </dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Preço de custo</dt>
+                        <dd>
+                            {% if produto.custo %}
+                                R$ {{ produto.custo|floatformat:"2g" }}
+                                <div class="small {% if produto.margem < 0 %}text-danger{% else %}texto-suave{% endif %}">
+                                    margem: R$ {{ produto.margem|floatformat:"2g" }} ({{ produto.margem_percentual|floatformat:"1" }}%)
+                                </div>
+                            {% else %}
+                                <span class="texto-suave">não informado</span>
+                            {% endif %}
                         </dd>
                     </div>
                     <div class="col-md-6">
@@ -59,6 +72,16 @@
                             {{ produto.estoque|intcomma }} unidades
                             <div class="small texto-suave">mínimo: {{ produto.estoque_minimo }}</div>
                         </dd>
+                    </div>
+                    <div class="col-md-6">
+                        <dt>Valor em estoque</dt>
+                        {% if produto.custo %}
+                        <dd class="produto-detalhe-valor">R$ {{ produto.custo_em_estoque|floatformat:"2g" }}</dd>
+                        <div class="small texto-suave">custo · a preço de venda: R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</div>
+                        {% else %}
+                        <dd class="produto-detalhe-valor">R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</dd>
+                        <div class="small texto-suave">a preço de venda</div>
+                        {% endif %}
                     </div>
                     <div class="col-md-6">
                         <dt>Status</dt>
@@ -81,10 +104,6 @@
                                 {% if perms.estoque.view_fornecedor %}<a href="{% url 'estoque:fornecedor_detail' produto.fornecedor.pk %}" class="link-light">{{ produto.fornecedor.nome }}</a>{% else %}{{ produto.fornecedor.nome }}{% endif %}
                             {% else %}—{% endif %}
                         </dd>
-                    </div>
-                    <div class="col-md-6">
-                        <dt>Valor em estoque</dt>
-                        <dd class="produto-detalhe-valor">R$ {{ produto.valor_em_estoque|floatformat:"2g" }}</dd>
                     </div>
                     <div class="col-md-6">
                         <dt>Cadastrado em</dt>

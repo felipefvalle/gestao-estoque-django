@@ -39,10 +39,7 @@
         </div>
     </div>
     <div class="col-12 col-lg-3">
-        <div class="painel indicador h-100 mb-0">
-            <div class="indicador-rotulo"><i class="bi bi-cash-stack"></i> Valor em estoque</div>
-            <div class="indicador-valor indicador-valor-dinheiro">R$ {{ valor_estoque|floatformat:"2g" }}</div>
-        </div>
+        {% include 'estoque/_card_valor_estoque.html' with custo=custo_estoque venda=valor_estoque sem_custo=produtos_sem_custo %}
     </div>
     <div class="col-6 col-lg">
         <a href="{% url 'estoque:reposicao' %}" class="painel indicador indicador-link h-100 mb-0 {% if total_em_alerta %}indicador-alerta{% endif %}">

@@ -1,0 +1,21 @@
+{% comment %}
+Card "Valor em estoque". Parâmetros: custo (saldo × custo), venda (saldo × preço),
+sem_custo (quantos produtos ainda não têm custo cadastrado).
+Com custo cadastrado, o valor principal é o investido (custo) e a venda aparece embaixo.
+Sem nenhum custo ainda, mostra o valor de venda e pede o cadastro do custo.
+{% endcomment %}
+<div class="painel indicador h-100 mb-0">
+    {% if custo %}
+    <div class="indicador-rotulo"><i class="bi bi-cash-stack"></i> Valor em estoque (custo)</div>
+    <div class="indicador-valor indicador-valor-dinheiro">R$ {{ custo|floatformat:"2g" }}</div>
+    <div class="indicador-detalhe">a preço de venda: R$ {{ venda|floatformat:"2g" }}</div>
+    {% else %}
+    <div class="indicador-rotulo"><i class="bi bi-cash-stack"></i> Valor em estoque (venda)</div>
+    <div class="indicador-valor indicador-valor-dinheiro">R$ {{ venda|floatformat:"2g" }}</div>
+    {% endif %}
+    {% if sem_custo %}
+    <div class="indicador-detalhe text-warning">
+        <i class="bi bi-exclamation-circle"></i> {{ sem_custo }} produto{{ sem_custo|pluralize }} sem preço de custo
+    </div>
+    {% endif %}
+</div>

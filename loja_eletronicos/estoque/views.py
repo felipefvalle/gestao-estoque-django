@@ -28,6 +28,8 @@ def _resumo_produtos(produtos):
         'preco_medio': agregado['preco_medio'],
         'em_alerta': produtos.em_alerta().count(),
         'valor_total': produtos.valor_total(),
+        'custo_total': produtos.custo_total(),
+        'sem_custo': produtos.sem_custo().count(),
     }
 
 
@@ -52,6 +54,8 @@ def index(request):
             'total_produtos': produtos.count(),
             'total_unidades': produtos.aggregate(total=Sum('estoque'))['total'] or 0,
             'valor_estoque': produtos.valor_total(),
+            'custo_estoque': produtos.custo_total(),
+            'produtos_sem_custo': produtos.sem_custo().count(),
             'total_em_alerta': em_alerta.count(),
             'total_sem_estoque': produtos.filter(estoque=0).count(),
             'produtos_em_alerta': em_alerta.select_related('categoria').order_by('estoque', 'nome')[:8],
@@ -141,10 +145,13 @@ class ProdutoExportarCsvView(PermissionRequiredMixin, ProdutoFiltroMixin, ListVi
         return resposta_csv(
             'produtos',
             ['SKU', 'Código de barras', 'Nome', 'Categoria', 'Fornecedor principal', 'Tags', 'Preço',
-             'Saldo', 'Estoque mínimo', 'Em alerta', 'Valor em estoque', 'Disponível', 'Atualizado em'],
+             'Custo', 'Margem (%)', 'Saldo', 'Estoque mínimo', 'Em alerta', 'Valor em estoque (venda)',
+             'Valor em estoque (custo)', 'Disponível', 'Atualizado em'],
             ([p.sku, p.codigo_barras, p.nome, p.categoria, p.fornecedor,
-              ', '.join(t.identificacao for t in p.tag.all()), p.preco, p.estoque, p.estoque_minimo,
-              p.em_alerta, p.valor_em_estoque, p.disponivel, p.data_atualizacao] for p in produtos),
+              ', '.join(t.identificacao for t in p.tag.all()), p.preco, p.custo or None,
+              p.margem_percentual.quantize(Decimal('0.1')) if p.margem_percentual is not None else None,
+              p.estoque, p.estoque_minimo, p.em_alerta, p.valor_em_estoque,
+              p.custo_em_estoque if p.custo else None, p.disponivel, p.data_atualizacao] for p in produtos),
         )
 
 
@@ -567,6 +574,8 @@ class ReposicaoView(PermissionRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         produtos = context['produtos']
         context['total_unidades_sugeridas'] = sum(p.sugestao_reposicao for p in produtos)
+        context['custo_estimado'] = sum(p.custo_reposicao or 0 for p in produtos)
+        context['sem_custo_na_reposicao'] = sum(1 for p in produtos if not p.custo)
         context['total_sem_estoque'] = sum(1 for p in produtos if p.estoque == 0)
         context['indisponiveis_em_alerta'] = Produto.objects.em_alerta().filter(disponivel=False).count()
         return context
@@ -577,10 +586,11 @@ class ReposicaoExportarCsvView(ReposicaoView):
         return resposta_csv(
             'reposicao',
             ['Fornecedor', 'Telefone', 'E-mail', 'SKU', 'Código de barras', 'Produto', 'Saldo',
-             'Estoque mínimo', 'Quantidade sugerida'],
+             'Estoque mínimo', 'Quantidade sugerida', 'Custo unitário', 'Custo estimado'],
             ([p.fornecedor or 'Sem fornecedor', p.fornecedor.telefone if p.fornecedor else '',
               p.fornecedor.email if p.fornecedor else '', p.sku, p.codigo_barras, p.nome, p.estoque,
-              p.estoque_minimo, p.sugestao_reposicao] for p in self.get_queryset()),
+              p.estoque_minimo, p.sugestao_reposicao, p.custo or None, p.custo_reposicao]
+             for p in self.get_queryset()),
         )
 
 

@@ -34,7 +34,7 @@ class MovimentacaoInline(admin.TabularInline):
 
 @admin.register(Produto)
 class ProdutoAdmin(admin.ModelAdmin):
-    list_display = ['sku', 'nome', 'categoria', 'fornecedor', 'estoque', 'estoque_minimo', 'disponivel']
+    list_display = ['sku', 'nome', 'categoria', 'fornecedor', 'preco', 'custo', 'estoque', 'estoque_minimo', 'disponivel']
     list_filter = ['disponivel', 'categoria', 'fornecedor']
     list_select_related = ['categoria', 'fornecedor']
     search_fields = ['sku', 'codigo_barras', 'nome']

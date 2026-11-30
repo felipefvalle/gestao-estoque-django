@@ -6,7 +6,8 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
 
 ## O que o sistema faz
 
-- **Produtos** com SKU único, código de barras (EAN) opcional, preço, categoria,
+- **Produtos** com SKU único, código de barras (EAN) opcional, preço de venda,
+  preço de custo (opcional, mostra a margem), categoria,
   tags, imagem e **estoque mínimo**. Visualização em cards ou em lista, com busca
   por nome/SKU/código de barras, filtros por categoria e "só em alerta", e
   ordenação clicando no cabeçalho da tabela (produto, categoria, preço, saldo, mínimo).
@@ -19,7 +20,7 @@ saídas e ajustes, acompanhar o saldo e saber o que precisa ser reposto.
   - **alteração atômica e segura contra concorrência**: transação + bloqueio da
     linha do produto (veja [Regras de estoque](#regras-de-estoque)).
 - **Alerta de estoque mínimo**: o painel inicial mostra indicadores (incluindo o
-  valor total em estoque), os produtos em alerta e as últimas movimentações; cards e
+  valor em estoque a preço de custo, com o valor de venda ao lado), os produtos em alerta e as últimas movimentações; cards e
   tabela destacam produtos em alerta.
 - **Reposição**: página com os produtos disponíveis em alerta, agrupados pelo
   fornecedor principal, com a quantidade sugerida (o que falta para chegar ao dobro

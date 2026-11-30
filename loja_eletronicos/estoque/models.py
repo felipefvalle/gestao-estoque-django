@@ -90,8 +90,18 @@ class ProdutoQuerySet(models.QuerySet):
 
     def valor_total(self):
         """Soma de saldo × preço de venda, calculada no banco."""
+        return self._soma_saldo_vezes('preco')
+
+    def custo_total(self):
+        """Soma de saldo × preço de custo: quanto está investido no estoque."""
+        return self._soma_saldo_vezes('custo')
+
+    def sem_custo(self):
+        return self.filter(custo=0)
+
+    def _soma_saldo_vezes(self, campo):
         total = self.aggregate(
-            total=models.Sum(models.F('estoque') * models.F('preco'), output_field=models.DecimalField())
+            total=models.Sum(models.F('estoque') * models.F(campo), output_field=models.DecimalField())
         )['total']
         return total or 0
 
@@ -133,6 +143,15 @@ class Produto(models.Model):
         decimal_places=2, 
         verbose_name="Preço",
         help_text="Preço de venda do produto",
+        default=0,
+        validators=[MinValueValidator(0)],
+    )
+
+    custo = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name="Preço de custo",
+        help_text="Quanto a loja paga por unidade (deixe 0 se ainda não souber)",
         default=0,
         validators=[MinValueValidator(0)],
     )
@@ -217,9 +236,31 @@ class Produto(models.Model):
         return self.estoque * self.preco
 
     @property
+    def custo_em_estoque(self):
+        """Saldo × preço de custo."""
+        return self.estoque * self.custo
+
+    @property
+    def margem(self):
+        """Lucro por unidade (venda − custo), ou None se o custo não foi informado."""
+        return self.preco - self.custo if self.custo else None
+
+    @property
+    def margem_percentual(self):
+        """Margem sobre o preço de venda, em %, ou None sem custo ou sem preço."""
+        if not self.custo or not self.preco:
+            return None
+        return (self.preco - self.custo) / self.preco * 100
+
+    @property
     def sugestao_reposicao(self):
         """Quantidade para voltar ao dobro do estoque mínimo (pelo menos 1 unidade)."""
         return max(2 * self.estoque_minimo - self.estoque, 1)
+
+    @property
+    def custo_reposicao(self):
+        """Custo estimado da quantidade sugerida (None sem preço de custo)."""
+        return self.sugestao_reposicao * self.custo if self.custo else None
 
     def __str__(self):
         return f"{self.nome} ({self.sku})"
@@ -231,6 +272,7 @@ class Produto(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(estoque__gte=0), name='produto_estoque_nao_negativo'),
             models.CheckConstraint(condition=models.Q(preco__gte=0), name='produto_preco_nao_negativo'),
+            models.CheckConstraint(condition=models.Q(custo__gte=0), name='produto_custo_nao_negativo'),
         ]
 
 ##
