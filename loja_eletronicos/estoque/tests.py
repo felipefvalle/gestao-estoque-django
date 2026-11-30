@@ -328,43 +328,38 @@ class PaginacaoCategoriasETagsTests(LoggedInTestCase):
 
 
 class DetalheProdutoTests(TestCase):
-    """Botões e informações da tela de detalhe conforme as permissões."""
+    """Tela de detalhe: só os botões de movimentação, conforme a permissão."""
 
     def setUp(self):
         from django.contrib.auth.models import Group
         self.Group = Group
         self.produto = Produto.objects.create(sku='DET-001', nome='Teclado mecânico', preco=Decimal('250'))
         self.url = reverse('estoque:produto_detail', args=[self.produto.pk])
+        self.entrada = reverse('estoque:movimentacao_create') + f'?produto={self.produto.pk}&tipo=ENTRADA'
 
     def _logar_no_grupo(self, nome_grupo):
         user = User.objects.create_user(nome_grupo.lower())
         user.groups.add(self.Group.objects.get(name=nome_grupo))
         self.client.force_login(user)
 
-    def test_admin_ve_todas_as_acoes_e_as_datas(self):
+    def test_admin_ve_movimentacoes_e_as_datas(self):
         self.client.force_login(User.objects.create_superuser('admin', 'admin@example.com', 'senha-forte-123'))
         response = self.client.get(self.url)
-        self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
-        self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
-        self.assertContains(response, reverse('estoque:movimentacao_create'))
+        self.assertContains(response, self.entrada)
+        self.assertContains(response, 'tipo=SAIDA')
+        self.assertContains(response, 'tipo=AJUSTE')
         self.assertContains(response, 'Cadastrado em')
         self.assertContains(response, 'Atualizado em')
 
-    def test_consulta_nao_ve_editar_excluir_nem_movimentar(self):
+    def test_estoquista_ve_os_botoes_de_movimentacao(self):
+        self._logar_no_grupo('Estoquista')
+        self.assertContains(self.client.get(self.url), self.entrada)
+
+    def test_consulta_nao_ve_botoes_de_movimentacao(self):
         self._logar_no_grupo('Consulta')
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
-        self.assertNotContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
         self.assertNotContains(response, reverse('estoque:movimentacao_create'))
-        self.assertContains(response, 'Voltar para a lista')
-
-    def test_estoquista_ve_editar_excluir_e_movimentar(self):
-        self._logar_no_grupo('Estoquista')
-        response = self.client.get(self.url)
-        self.assertContains(response, reverse('estoque:produto_update', args=[self.produto.pk]))
-        self.assertContains(response, reverse('estoque:produto_delete', args=[self.produto.pk]))
-        self.assertContains(response, reverse('estoque:movimentacao_create'))
 
 
 class FornecedorPrincipalTests(LoggedInTestCase):
