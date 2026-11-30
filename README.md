@@ -24,8 +24,8 @@ acompanhar o saldo e saber o que precisa ser reposto.
 ## 🚀 Início rápido
 
 ```bash
-git clone https://github.com/felipefvalle/projeto.final.git
-cd projeto.final
+git clone https://github.com/felipefvalle/gestao-estoque-django.git
+cd gestao-estoque-django
 python -m venv .venv
 source .venv/bin/activate          # no Windows, veja a seção Instalação
 pip install -r requirements.txt
@@ -124,8 +124,8 @@ Há três tipos: **entrada**, **saída** e **ajuste de inventário**.
 Pré-requisito: Python 3.12 ou superior.
 
 ```bash
-git clone https://github.com/felipefvalle/projeto.final.git
-cd projeto.final
+git clone https://github.com/felipefvalle/gestao-estoque-django.git
+cd gestao-estoque-django
 python -m venv .venv
 ```
 
@@ -235,7 +235,7 @@ automaticamente), necessário para o teste de concorrência.
 ## 🗂️ Estrutura do projeto
 
 ```
-projeto.final/
+gestao-estoque-django/
 ├── requirements.txt
 ├── .env.example                  ← modelo das variáveis de ambiente
 └── loja_eletronicos/             ← pasta do manage.py
