@@ -354,5 +354,3 @@
     padding-top: 1.25rem;
     border-top: 1px solid #333;
 }
-.btn-voltar { background: transparent; color: var(--texto-suave); border: 1px solid #3a3a3a; }
-.btn-voltar:hover { color: #fff; border-color: var(--texto-suave); }
