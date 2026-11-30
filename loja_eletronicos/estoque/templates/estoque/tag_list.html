@@ -1,38 +1,111 @@
 {% extends 'estoque/base.html' %}
+{% load static %}
 
 {% block title %}Tags - Loja de Eletrônicos{% endblock %}
 
-{% block content %}
-<header class="cabecalho-pagina d-flex justify-content-between align-items-center flex-wrap gap-3">
-    <div>
-        <h1><i class="bi bi-tags me-2"></i>Tags</h1>
-        <p>Marque e filtre seus produtos com tags.
-           {% if paginator.count %}{{ paginator.count }} tag{{ paginator.count|pluralize }} cadastrada{{ paginator.count|pluralize }}.{% endif %}</p>
-    </div>
-    {% if perms.estoque.add_tag %}
-    <a href="{% url 'estoque:tag_create' %}" class="btn btn-primario btn-lg">
-        <i class="bi bi-plus-circle me-1"></i>Nova tag
-    </a>
-    {% endif %}
-</header>
+{% block custom_css %}
+<link rel="stylesheet" href="{% static 'css/tags.css' %}">
+{% endblock %}
 
-{% if tags %}
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-    {% for tag in tags %}
-    <div class="col">
-        {% include 'estoque/_card_grupo.html' with objeto=tag icone='bi-tag-fill' url_ver='estoque:tag_detail' url_editar='estoque:tag_update' url_excluir='estoque:tag_delete' pode_editar=perms.estoque.change_tag pode_excluir=perms.estoque.delete_tag %}
+{% block content %}
+<!-- Cabeçalho -->
+<div class="tags-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-tags me-2"></i>Tags
+            </h1>
+            <p class="page-subtitle">Organize e categorize seus produtos com tags</p>
+        </div>
+        {% if perms.estoque.add_tag %}
+        <a href="{% url 'estoque:tag_create' %}" class="btn btn-add-tag">
+            <i class="bi bi-plus-circle me-2"></i>Nova Tag
+        </a>
+        {% endif %}
     </div>
-    {% endfor %}
 </div>
-{% include 'estoque/_paginacao.html' %}
-{% else %}
-<div class="painel text-center py-5">
-    <i class="bi bi-tag estado-vazio-icone" aria-hidden="true"></i>
-    <h2 class="h4 mt-3">Nenhuma tag cadastrada</h2>
-    <p class="texto-suave">Crie tags para organizar e filtrar seus produtos.</p>
-    {% if perms.estoque.add_tag %}
-    <a href="{% url 'estoque:tag_create' %}" class="btn btn-primario"><i class="bi bi-plus-circle me-1"></i>Criar primeira tag</a>
+
+<!-- Grid de Tags -->
+<div class="row">
+    {% if tags %}
+        {% for tag in tags %}
+        <div class="col-xl-4 col-lg-6 col-md-6 mb-4">
+            <div class="tag-card">
+                <div class="tag-card-body">
+                    <!-- Cabeçalho da tag -->
+                    <div class="tag-header">
+                        <div class="d-flex align-items-center gap-3 flex-grow-1">
+                            <i class="bi bi-tag-fill tag-icon"></i>
+                            <div class="flex-grow-1">
+                                <h5 class="tag-title">{{ tag.identificacao }}</h5>
+                            </div>
+                        </div>
+                        <span class="tag-stats">
+                            <i class="bi bi-link-45deg me-1"></i>
+                            {{ tag.total_produtos }}
+                        </span>
+                    </div>
+
+                    <!-- Descrição -->
+                    <p class="tag-description">
+                        {{ tag.descricao|default:"Nenhuma descrição fornecida." }}
+                    </p>
+
+                    <!-- Exemplo de uso da tag -->
+                    <div class="tag-preview">
+                        <small class="text-muted">Exemplo:</small>
+                        <div class="mt-1">
+                            <span class="tag-badge">
+                                <i class="bi bi-tag me-1"></i>{{ tag.identificacao }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Ações -->
+                    <div class="tag-actions">
+                        <a href="{% url 'estoque:tag_detail' tag.pk %}" class="btn-tag-action btn-view">
+                            <i class="bi bi-eye"></i>Ver
+                        </a>
+                        {% if perms.estoque.change_tag %}
+                        <a href="{% url 'estoque:tag_update' tag.pk %}" class="btn-tag-action btn-edit">
+                            <i class="bi bi-pencil"></i>Editar
+                        </a>
+                        {% endif %}
+                        {% if perms.estoque.delete_tag %}
+                        <a href="{% url 'estoque:tag_delete' tag.pk %}" class="btn-tag-action btn-delete">
+                            <i class="bi bi-trash"></i>Excluir
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <!-- Estado Vazio -->
+        <div class="col-12">
+            <div class="empty-state">
+                <i class="bi bi-tag empty-state-icon"></i>
+                <h4 class="text-muted mb-3">Nenhuma tag cadastrada</h4>
+                <p class="text-muted mb-4">Crie tags para organizar e filtrar seus produtos.</p>
+                {% if perms.estoque.add_tag %}
+                <a href="{% url 'estoque:tag_create' %}" class="btn btn-add-tag">
+                    <i class="bi bi-plus-circle me-2"></i>Criar Primeira Tag
+                </a>
+                {% endif %}
+            </div>
+        </div>
     {% endif %}
+</div>
+
+<!-- Contador de Tags -->
+{% if tags %}
+<div class="text-center mt-4">
+    <div class="tags-counter">
+        <i class="bi bi-tags"></i>
+        {{ paginator.count }} tag{{ paginator.count|pluralize }} cadastrada{{ paginator.count|pluralize }}
+    </div>
 </div>
 {% endif %}
+{% include 'estoque/_paginacao.html' %}
 {% endblock %}

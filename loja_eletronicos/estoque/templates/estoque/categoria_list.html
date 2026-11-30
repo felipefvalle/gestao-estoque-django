@@ -1,38 +1,101 @@
 {% extends 'estoque/base.html' %}
+{% load static %}
 
 {% block title %}Categorias - Loja de Eletrônicos{% endblock %}
 
-{% block content %}
-<header class="cabecalho-pagina d-flex justify-content-between align-items-center flex-wrap gap-3">
-    <div>
-        <h1><i class="bi bi-bookmark-star me-2"></i>Categorias</h1>
-        <p>Organize seus produtos por categorias.
-           {% if paginator.count %}{{ paginator.count }} categoria{{ paginator.count|pluralize }} cadastrada{{ paginator.count|pluralize }}.{% endif %}</p>
-    </div>
-    {% if perms.estoque.add_categoria %}
-    <a href="{% url 'estoque:categoria_create' %}" class="btn btn-primario btn-lg">
-        <i class="bi bi-plus-circle me-1"></i>Nova categoria
-    </a>
-    {% endif %}
-</header>
+{% block custom_css %}
+<link rel="stylesheet" href="{% static 'css/categorias.css' %}">
+{% endblock %}
 
-{% if categorias %}
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-    {% for categoria in categorias %}
-    <div class="col">
-        {% include 'estoque/_card_grupo.html' with objeto=categoria icone='bi-folder2-open' url_ver='estoque:categoria_detail' url_editar='estoque:categoria_update' url_excluir='estoque:categoria_delete' pode_editar=perms.estoque.change_categoria pode_excluir=perms.estoque.delete_categoria %}
+{% block content %}
+<!-- Cabeçalho -->
+<div class="categories-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-bookmark-star me-2"></i>Categorias
+            </h1>
+            <p class="page-subtitle">Organize seus produtos por categorias</p>
+        </div>
+        {% if perms.estoque.add_categoria %}
+        <a href="{% url 'estoque:categoria_create' %}" class="btn btn-add-category">
+            <i class="bi bi-plus-circle me-2"></i>Nova Categoria
+        </a>
+        {% endif %}
     </div>
-    {% endfor %}
 </div>
-{% include 'estoque/_paginacao.html' %}
-{% else %}
-<div class="painel text-center py-5">
-    <i class="bi bi-bookmark estado-vazio-icone" aria-hidden="true"></i>
-    <h2 class="h4 mt-3">Nenhuma categoria cadastrada</h2>
-    <p class="texto-suave">Organize seus produtos criando categorias.</p>
-    {% if perms.estoque.add_categoria %}
-    <a href="{% url 'estoque:categoria_create' %}" class="btn btn-primario"><i class="bi bi-plus-circle me-1"></i>Criar primeira categoria</a>
+
+<!-- Grid de Categorias -->
+<div class="row">
+    {% if categorias %}
+        {% for categoria in categorias %}
+        <div class="col-xl-4 col-lg-6 col-md-6 mb-4">
+            <div class="category-card">
+                <div class="category-card-body">
+                    <!-- Cabeçalho da categoria -->
+                    <div class="category-header">
+                        <div class="d-flex align-items-center gap-3 flex-grow-1">
+                            <i class="bi bi-folder2-open category-icon"></i>
+                            <div class="flex-grow-1">
+                                <h5 class="category-title">{{ categoria.identificacao }}</h5>
+                            </div>
+                        </div>
+                        <span class="category-stats">
+                            <i class="bi bi-box-seam me-1"></i>
+                            {{ categoria.total_produtos }}
+                        </span>
+                    </div>
+
+                    <!-- Descrição -->
+                    <p class="category-description">
+                        {{ categoria.descricao|default:"Nenhuma descrição fornecida." }}
+                    </p>
+
+                    <!-- Ações -->
+                    <div class="category-actions">
+                        <a href="{% url 'estoque:categoria_detail' categoria.pk %}" class="btn-category-action btn-view">
+                            <i class="bi bi-eye"></i>Ver
+                        </a>
+                        {% if perms.estoque.change_categoria %}
+                        <a href="{% url 'estoque:categoria_update' categoria.pk %}" class="btn-category-action btn-edit">
+                            <i class="bi bi-pencil"></i>Editar
+                        </a>
+                        {% endif %}
+                        {% if perms.estoque.delete_categoria %}
+                        <a href="{% url 'estoque:categoria_delete' categoria.pk %}" class="btn-category-action btn-delete">
+                            <i class="bi bi-trash"></i>Excluir
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <!-- Estado Vazio -->
+        <div class="col-12">
+            <div class="empty-state">
+                <i class="bi bi-bookmark empty-state-icon"></i>
+                <h4 class="text-muted mb-3">Nenhuma categoria cadastrada</h4>
+                <p class="text-muted mb-4">Organize seus produtos criando categorias.</p>
+                {% if perms.estoque.add_categoria %}
+                <a href="{% url 'estoque:categoria_create' %}" class="btn btn-add-category">
+                    <i class="bi bi-plus-circle me-2"></i>Criar Primeira Categoria
+                </a>
+                {% endif %}
+            </div>
+        </div>
     {% endif %}
+</div>
+
+<!-- Contador de Categorias -->
+{% if categorias %}
+<div class="text-center mt-4">
+    <div class="categories-counter">
+        <i class="bi bi-bookmark-star"></i>
+        {{ paginator.count }} categoria{{ paginator.count|pluralize }} cadastrada{{ paginator.count|pluralize }}
+    </div>
 </div>
 {% endif %}
+{% include 'estoque/_paginacao.html' %}
 {% endblock %}
